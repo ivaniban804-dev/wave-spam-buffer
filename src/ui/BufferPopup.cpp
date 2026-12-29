@@ -178,11 +178,18 @@ void BufferPopup::buildOptions() {
         200.f, 142.f, 350.f, menu_selector(BufferPopup::onHud), 3);
     m_diagnostic = this->addSwitch("Diagnostico", "Anota las entradas en el registro",
         200.f, 96.f, 350.f, menu_selector(BufferPopup::onDiagnostic), 3);
-    this->addButton("Restablecer", 200.f, 52.f, menu_selector(BufferPopup::onReset), 0, 3);
+    m_fixValue = this->addText("", 200.f, 68.f, .35f, 3);
+    m_fixSlider = Slider::create(this, menu_selector(BufferPopup::onFixTicks), .9f);
+    m_fixSlider->setPosition({ 200.f, 50.f });
+    m_mainLayer->addChild(m_fixSlider);
+    m_pages[3].push_back(m_fixSlider);
+    this->addButton("Restablecer", 200.f, 24.f, menu_selector(BufferPopup::onReset), 0, 3);
 }
 
 void BufferPopup::buildAssist() {
-    m_pilot = this->addSwitch("Piloto Wave (beta)", "Spam recto y esquive, con sonido", 200.f, 193.f, 350.f,
+    m_fix = this->addSwitch("Corregir clicks", nullptr, 112.f, 193.f, 172.f,
+        menu_selector(BufferPopup::onFix), 1);
+    m_pilot = this->addSwitch("Piloto", nullptr, 288.f, 193.f, 172.f,
         menu_selector(BufferPopup::onPilot), 1);
     auto slider = [&](float y, cocos2d::SEL_MenuHandler handler) {
         auto node = Slider::create(this, handler, .9f);
@@ -197,7 +204,7 @@ void BufferPopup::buildAssist() {
     m_marginSlider = slider(90.f, menu_selector(BufferPopup::onMargin));
     this->addText("Iguala tus toques cuando intentas ir recto.",
         200.f, 52.f, .55f, 1, "chatFont.fnt");
-    this->addText("Con Auto recto o Piloto no se guarda el progreso.",
+    this->addText("Con estas ayudas no se guarda el progreso.",
         200.f, 34.f, .55f, 1, "chatFont.fnt");
 }
 
@@ -226,6 +233,8 @@ void BufferPopup::refresh() {
     m_hud->toggle(s.hud);
     m_assist->toggle(s.assist);
     m_pilot->toggle(s.pilot);
+    m_fix->toggle(s.fixClicks);
+    m_fixSlider->setValue((s.fixTicks - 4) / 32.f);
     m_forceSlider->setValue((s.assistTicks - 1) / 11.f);
     m_marginSlider->setValue((s.assistMargin - 5) / 25.f);
     m_slider->setValue(static_cast<float>(s.bufferTicks) / kMaxTicks);
@@ -270,6 +279,7 @@ void BufferPopup::updateValues() {
     auto const& s = settings::current;
     m_value->setString(fmt::format("Minimo pulsado: {} ticks ({:.0f} ms)", s.bufferTicks, s.bufferTicks * 1000.0 / 240).c_str());
     m_releaseValue->setString(fmt::format("Minimo suelto: {} ticks ({:.0f} ms)", s.releaseTicks, s.releaseTicks * 1000.0 / 240).c_str());
+    m_fixValue->setString(fmt::format("Corregir clicks: {} ticks antes", s.fixTicks).c_str());
     m_forceValue->setString(fmt::format("Fuerza: hasta {} ticks", s.assistTicks).c_str());
     m_marginValue->setString(fmt::format("Margen: {}%", s.assistMargin).c_str());
 }
@@ -291,6 +301,8 @@ void BufferPopup::onReset(CCObject*) {
     save<bool>("hud", true);
     save<bool>("assist", false);
     save<bool>("pilot", false);
+    save<bool>("fix-clicks", false);
+    save<int64_t>("fix-ticks", 18);
     save<int64_t>("assist-ticks", 4);
     save<int64_t>("assist-margin", 12);
     this->refresh();
@@ -302,6 +314,16 @@ void BufferPopup::onAssist(CCObject*) {
 
 void BufferPopup::onPilot(CCObject*) {
     save<bool>("pilot", !settings::current.pilot);
+}
+
+void BufferPopup::onFix(CCObject*) {
+    save<bool>("fix-clicks", !settings::current.fixClicks);
+}
+
+void BufferPopup::onFixTicks(CCObject*) {
+    save<int64_t>("fix-ticks",
+        std::clamp<int64_t>(4 + std::lround(m_fixSlider->getValue() * 32), 4, 36));
+    this->updateValues();
 }
 
 void BufferPopup::onForce(CCObject*) {

@@ -6,7 +6,7 @@
     },
     "id": "controlpaper-inputbuffer.wave-spam-buffer",
     "name": "Wave Spam Buffer",
-    "version": "v0.10.0",
+    "version": "v0.11.3",
     "developer": "controlpaper-inputbuffer",
     "description": "Input buffer configurable para el control manual del Wave.",
     "settings": {
@@ -67,6 +67,19 @@
             "name": "Piloto Wave (beta)",
             "description": "Te ayuda cuando vas a chocar. Con esto activo no se guarda el progreso.",
             "default": false
+        },
+        "fix-clicks": {
+            "type": "bool",
+            "name": "Corregir clicks",
+            "description": "Cambia tu click solo si vas a chocar. No guarda progreso.",
+            "default": false
+        },
+        "fix-ticks": {
+            "type": "int",
+            "name": "Corregir clicks: anticipacion (ticks)",
+            "default": 18,
+            "min": 4,
+            "max": 36
         },
         "assist": {
             "type": "bool",

@@ -33,6 +33,7 @@ public:
     void step() { ++m_step; }
     bool pilotHolding = false;
     bool userHolding = false;
+    float lastX = 0.f;
     float pilotAnchor = -1.f;  // altura de la linea recta (-1 = sin fijar)
 
     void userInput(bool down) {

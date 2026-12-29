@@ -36,14 +36,23 @@ class $modify(WSBGameLayer, GJBaseGameLayer) {
 
     bool pilotActive() {
         auto const& s = settings::current;
-        return s.enabled && s.pilot && m_player1 && m_player1->m_isDart;
+        return s.enabled && (s.pilot || s.fixClicks) && m_player1 && m_player1->m_isDart;
     }
 
     void drive() {
         auto& buffer = InputBuffer::get();
         bool const active = this->pilotActive() && !m_player1->m_isDead;
         bool hold = false;
-        if (active) {
+        float const x = m_player1 ? m_player1->getPositionX() : 0.f;
+        float dx = x - buffer.lastX;
+        if (dx <= 0.f || dx > 10.f) dx = 1.3f;
+        buffer.lastX = x;
+        if (active && settings::current.fixClicks) {
+            hold = pilot::corrected(this, m_player1, buffer.userHolding, dx, buffer.spamming());
+            if (hold != buffer.userHolding && buffer.canBeep()) {
+                FMODAudioEngine::sharedEngine()->playEffect("counter003.ogg");
+            }
+        } else if (active) {
             float const y = m_player1->getPositionY();
             bool const spam = buffer.spamming();
             if (!spam || buffer.pilotAnchor < 0.f) buffer.pilotAnchor = y;

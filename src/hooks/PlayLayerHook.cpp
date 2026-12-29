@@ -17,7 +17,7 @@ class $modify(WSBPlayLayer, PlayLayer) {
 
     bool usedAssist() {
         if (settings::current.enabled &&
-            (settings::current.assist || settings::current.pilot)) {
+            (settings::current.assist || settings::current.pilot || settings::current.fixClicks)) {
             m_fields->assisted = true;
         }
         return m_fields->assisted;
@@ -71,12 +71,18 @@ public:
         auto const size = CCDirector::get()->getWinSize();
         m_text->setPosition({ size.width / 2.f, 34.f });
         this->addChild(m_text);
+        // Puntito rojo: se uso ayuda en este nivel. No depende del indicador.
+        m_dot = CCDrawNode::create();
+        m_dot->drawDot({ 14.f, size.height - 14.f }, 5.f, { 1.f, .15f, .15f, 1.f });
+        m_dot->setVisible(false);
+        this->addChild(m_dot);
         this->scheduleUpdate();
         return true;
     }
 
     void update(float) override {
         m_text->setVisible(false);
+        m_dot->setVisible(static_cast<WSBPlayLayer*>(m_layer)->usedAssist());
 
         auto player = m_layer->m_player1;
         auto rhythm = InputBuffer::get().rhythm();
@@ -96,6 +102,7 @@ public:
 private:
     PlayLayer* m_layer = nullptr;
     CCLabelBMFont* m_text = nullptr;
+    CCDrawNode* m_dot = nullptr;
 };
 
 class $modify(WSBHudLayer, PlayLayer) {

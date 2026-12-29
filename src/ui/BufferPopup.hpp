@@ -55,6 +55,11 @@ private:
     void onAssist(cocos2d::CCObject*);
     CCMenuItemToggler* m_pilot = nullptr;
     void onPilot(cocos2d::CCObject*);
+    CCMenuItemToggler* m_fix = nullptr;
+    void onFix(cocos2d::CCObject*);
+    Slider* m_fixSlider = nullptr;
+    cocos2d::CCLabelBMFont* m_fixValue = nullptr;
+    void onFixTicks(cocos2d::CCObject*);
     void onForce(cocos2d::CCObject*);
     void onMargin(cocos2d::CCObject*);
     void showPage(int page);

@@ -28,6 +28,12 @@ $on_mod(Loaded) {
     listenForSettingChanges<bool>("pilot", [](bool) {
         settings::reload();
     });
+    listenForSettingChanges<bool>("fix-clicks", [](bool) {
+        settings::reload();
+    });
+    listenForSettingChanges<int64_t>("fix-ticks", [](int64_t) {
+        settings::reload();
+    });
     listenForSettingChanges<bool>("assist", [](bool) {
         settings::reload();
     });

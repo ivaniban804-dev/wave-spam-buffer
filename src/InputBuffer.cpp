@@ -98,6 +98,7 @@ void InputBuffer::reset() {
     m_channels = {};
     pilotHolding = false;
     pilotAnchor = -1.f;
+    lastX = 0.f;
     m_lastPress = -1000;
     m_prevPress = -2000;
     m_lastBeep = -1000;
