@@ -16,7 +16,8 @@ class $modify(WSBPlayLayer, PlayLayer) {
     };
 
     bool usedAssist() {
-        if (settings::current.enabled && settings::current.assist) {
+        if (settings::current.enabled &&
+            (settings::current.assist || settings::current.pilot)) {
             m_fields->assisted = true;
         }
         return m_fields->assisted;

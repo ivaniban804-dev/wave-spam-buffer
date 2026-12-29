@@ -3,6 +3,7 @@
 
 #include "../InputBuffer.hpp"
 #include "../Settings.hpp"
+#include "../Pilot.hpp"
 
 using namespace geode::prelude;
 
@@ -33,10 +34,26 @@ class $modify(WSBGameLayer, GJBaseGameLayer) {
         }
     }
 
+    bool pilotActive() {
+        auto const& s = settings::current;
+        return s.enabled && s.pilot && m_player1 && m_player1->m_isDart;
+    }
+
+    void drive() {
+        auto& buffer = InputBuffer::get();
+        bool const active = this->pilotActive() && !m_player1->m_isDead;
+        bool const hold = active && pilot::wantsHold(this, m_player1);
+        if (hold == buffer.pilotHolding) return;
+        buffer.pilotHolding = hold;
+        GJBaseGameLayer::handleButton(hold, static_cast<int>(PlayerButton::Jump), true);
+    }
+
     void handleButton(bool down, int button, bool isPlayer1) {
         if (!this->inPlayLayer() || button != static_cast<int>(PlayerButton::Jump)) {
             return GJBaseGameLayer::handleButton(down, button, isPlayer1);
         }
+        // Con el piloto activo en Wave, los clicks manuales se ignoran.
+        if (this->pilotActive()) return;
         auto const ticks = this->ticksFor(isPlayer1, down);
         int const index = isPlayer1 ? 0 : 1;
         auto player = isPlayer1 ? m_player1 : m_player2;
@@ -60,6 +77,7 @@ class $modify(WSBGameLayer, GJBaseGameLayer) {
             InputBuffer::get().step();
             this->flush(true);
             this->flush(false);
+            this->drive();
         }
         GJBaseGameLayer::processCommands(dt, isHalfTick, isLastTick);
     }

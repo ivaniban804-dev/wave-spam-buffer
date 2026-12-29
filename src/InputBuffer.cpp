@@ -96,6 +96,7 @@ void InputBuffer::reset() {
     if (!m_current.trace.empty()) m_previous = m_current;
     m_current = {};
     m_channels = {};
+    pilotHolding = false;
     m_step = 0;
 }
 

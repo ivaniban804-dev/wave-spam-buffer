@@ -12,6 +12,7 @@ namespace settings {
         int64_t releaseTicks = 2;  // minimo sin pulsar
         bool miniOnly = false;
         bool hud = true;
+        bool pilot = false;        // piloto Wave experimental
         bool assist = false;       // correccion de vuelo recto
         int64_t assistTicks = 4;   // correccion maxima por toque
         int64_t assistMargin = 12; // que tan cerca de 50% cuenta como "recto"
@@ -27,6 +28,7 @@ namespace settings {
         current.releaseTicks = mod->getSettingValue<int64_t>("release-ticks");
         current.miniOnly = mod->getSettingValue<bool>("mini-only");
         current.hud = mod->getSettingValue<bool>("hud");
+        current.pilot = mod->getSettingValue<bool>("pilot");
         current.assist = mod->getSettingValue<bool>("assist");
         current.assistTicks = mod->getSettingValue<int64_t>("assist-ticks");
         current.assistMargin = mod->getSettingValue<int64_t>("assist-margin");

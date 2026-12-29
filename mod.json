@@ -6,7 +6,7 @@
     },
     "id": "controlpaper-inputbuffer.wave-spam-buffer",
     "name": "Wave Spam Buffer",
-    "version": "v0.8.0",
+    "version": "v0.9.0",
     "developer": "controlpaper-inputbuffer",
     "description": "Input buffer configurable para el control manual del Wave.",
     "settings": {
@@ -61,6 +61,12 @@
             "name": "Indicador sube/recto/baja",
             "description": "Muestra hacia donde te lleva tu ritmo y los CPS.",
             "default": true
+        },
+        "pilot": {
+            "type": "bool",
+            "name": "Piloto Wave (beta)",
+            "description": "Juega el Wave por ti. Con esto activo no se guarda el progreso.",
+            "default": false
         },
         "assist": {
             "type": "bool",

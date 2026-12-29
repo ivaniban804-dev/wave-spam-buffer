@@ -182,8 +182,8 @@ void BufferPopup::buildOptions() {
 }
 
 void BufferPopup::buildAssist() {
-    this->addText("Activa Auto recto en la pestana Buffer.",
-        200.f, 193.f, .55f, 1, "chatFont.fnt");
+    m_pilot = this->addSwitch("Piloto Wave (beta)", "Juega el Wave por ti", 200.f, 193.f, 350.f,
+        menu_selector(BufferPopup::onPilot), 1);
     auto slider = [&](float y, cocos2d::SEL_MenuHandler handler) {
         auto node = Slider::create(this, handler, .9f);
         node->setPosition({ 200.f, y });
@@ -197,7 +197,7 @@ void BufferPopup::buildAssist() {
     m_marginSlider = slider(90.f, menu_selector(BufferPopup::onMargin));
     this->addText("Iguala tus toques cuando intentas ir recto.",
         200.f, 52.f, .55f, 1, "chatFont.fnt");
-    this->addText("Con Auto recto no se guarda el progreso.",
+    this->addText("Con Auto recto o Piloto no se guarda el progreso.",
         200.f, 34.f, .55f, 1, "chatFont.fnt");
 }
 
@@ -225,6 +225,7 @@ void BufferPopup::refresh() {
     m_mini->toggle(s.miniOnly);
     m_hud->toggle(s.hud);
     m_assist->toggle(s.assist);
+    m_pilot->toggle(s.pilot);
     m_forceSlider->setValue((s.assistTicks - 1) / 11.f);
     m_marginSlider->setValue((s.assistMargin - 5) / 25.f);
     m_slider->setValue(static_cast<float>(s.bufferTicks) / kMaxTicks);
@@ -289,6 +290,7 @@ void BufferPopup::onReset(CCObject*) {
     save<bool>("mini-only", false);
     save<bool>("hud", true);
     save<bool>("assist", false);
+    save<bool>("pilot", false);
     save<int64_t>("assist-ticks", 4);
     save<int64_t>("assist-margin", 12);
     this->refresh();
@@ -296,6 +298,10 @@ void BufferPopup::onReset(CCObject*) {
 
 void BufferPopup::onAssist(CCObject*) {
     save<bool>("assist", !settings::current.assist);
+}
+
+void BufferPopup::onPilot(CCObject*) {
+    save<bool>("pilot", !settings::current.pilot);
 }
 
 void BufferPopup::onForce(CCObject*) {

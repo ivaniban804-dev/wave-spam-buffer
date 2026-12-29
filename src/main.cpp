@@ -25,6 +25,9 @@ $on_mod(Loaded) {
     listenForSettingChanges<bool>("mini-only", [](bool) {
         settings::reload();
     });
+    listenForSettingChanges<bool>("pilot", [](bool) {
+        settings::reload();
+    });
     listenForSettingChanges<bool>("assist", [](bool) {
         settings::reload();
     });

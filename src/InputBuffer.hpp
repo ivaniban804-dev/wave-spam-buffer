@@ -31,6 +31,7 @@ public:
     static InputBuffer& get();
 
     void step() { ++m_step; }
+    bool pilotHolding = false;
 
     // Medidor de straight fly sobre las ultimas entradas del jugador 1.
     struct Rhythm {
