@@ -6,7 +6,7 @@
     },
     "id": "controlpaper-inputbuffer.wave-spam-buffer",
     "name": "Wave Spam Buffer",
-    "version": "v0.4.0",
+    "version": "v0.5.0",
     "developer": "controlpaper-inputbuffer",
     "description": "Input buffer configurable para el control manual del Wave.",
     "settings": {
@@ -58,8 +58,14 @@
         },
         "hud": {
             "type": "bool",
-            "name": "Medidor de straight fly",
-            "description": "Muestra equilibrio, regularidad y CPS mientras haces spam.",
+            "name": "Indicador sube/recto/baja",
+            "description": "Muestra hacia donde te lleva tu ritmo y los CPS.",
+            "default": true
+        },
+        "guide": {
+            "type": "bool",
+            "name": "Linea guia",
+            "description": "Linea desde el Wave con la direccion de tu ritmo. No predice choques.",
             "default": true
         }
     }

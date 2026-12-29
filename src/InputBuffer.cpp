@@ -74,7 +74,7 @@ std::optional<InputBuffer::Rhythm> InputBuffer::rhythm() const {
     double hold = 0, release = 0, sum = 0, squares = 0;
     int count = 0, presses = 0;
     int64_t span = 0;
-    for (size_t i = trace.size() - 1; i > 0 && count < 12; --i) {
+    for (size_t i = trace.size() - 1; i > 0 && count < 6; --i) {
         auto const length = trace[i].applied - trace[i - 1].applied;
         if (length > 120) break;  // pausa larga: ya no es spam
         (trace[i - 1].down ? hold : release) += length;
