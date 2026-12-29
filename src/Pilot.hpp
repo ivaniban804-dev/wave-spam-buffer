@@ -2,19 +2,18 @@
 
 #include <Geode/Geode.hpp>
 #include <algorithm>
-#include <optional>
 #include <vector>
 
 // Piloto Wave (experimental): busca el hueco libre delante y apunta hacia el.
 // Usa rectangulos, asi que en pendientes y sierras es aproximado.
 namespace pilot {
-    // nullopt = no hay peligro: manda el jugador.
-    inline std::optional<bool> wantsHold(GJBaseGameLayer* layer, PlayerObject* player) {
+    // Devuelve la altura segura mas cercana a la altura deseada.
+    inline float safeTarget(GJBaseGameLayer* layer, PlayerObject* player, float wanted) {
         using namespace cocos2d;
         auto const pos = player->getPosition();
         bool const mini = player->m_vehicleSize < 1.f;
         float const half = mini ? 4.f : 6.f;
-        float const look = mini ? 45.f : 60.f;
+        float const look = mini ? 70.f : 90.f;
 
         std::vector<CCRect> ahead;
         for (auto object : geode::cocos::CCArrayExt<GameObject*>(layer->m_objects)) {
@@ -48,16 +47,8 @@ namespace pilot {
             high = newHigh;
         }
 
-        // Solo interviene si hay un obstaculo cerca (el suelo no mata).
-        float const safe = mini ? 18.f : 25.f;
-        bool const nearBelow = low > 90.f && pos.y - low < safe;
-        bool const nearAbove = high - pos.y < safe;
-        if (!nearBelow && !nearAbove) return std::nullopt;
-
-        // Hueco estrecho: al centro. Hueco amplio: recto, lejos de los bordes.
-        float const margin = std::min(40.f, (high - low) / 2.f);
-        float const target = std::clamp(pos.y, low + margin, high - margin);
-        bool const goUp = pos.y < target;
-        return goUp != player->m_isUpsideDown;
+        // Margen respecto a los bordes (o el centro si el hueco es estrecho).
+        float const margin = std::min(mini ? 20.f : 32.f, (high - low) / 2.f);
+        return std::clamp(wanted, low + margin, high - margin);
     }
 }

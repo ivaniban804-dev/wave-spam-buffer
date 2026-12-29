@@ -6,7 +6,7 @@
     },
     "id": "controlpaper-inputbuffer.wave-spam-buffer",
     "name": "Wave Spam Buffer",
-    "version": "v0.9.1",
+    "version": "v0.10.0",
     "developer": "controlpaper-inputbuffer",
     "description": "Input buffer configurable para el control manual del Wave.",
     "settings": {

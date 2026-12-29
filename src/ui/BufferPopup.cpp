@@ -182,7 +182,7 @@ void BufferPopup::buildOptions() {
 }
 
 void BufferPopup::buildAssist() {
-    m_pilot = this->addSwitch("Piloto Wave (beta)", "Te salva cuando vas a chocar", 200.f, 193.f, 350.f,
+    m_pilot = this->addSwitch("Piloto Wave (beta)", "Spam recto y esquive, con sonido", 200.f, 193.f, 350.f,
         menu_selector(BufferPopup::onPilot), 1);
     auto slider = [&](float y, cocos2d::SEL_MenuHandler handler) {
         auto node = Slider::create(this, handler, .9f);

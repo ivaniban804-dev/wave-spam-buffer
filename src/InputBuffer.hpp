@@ -33,6 +33,22 @@ public:
     void step() { ++m_step; }
     bool pilotHolding = false;
     bool userHolding = false;
+    float pilotAnchor = -1.f;  // altura de la linea recta (-1 = sin fijar)
+
+    void userInput(bool down) {
+        userHolding = down;
+        if (down) { m_prevPress = m_lastPress; m_lastPress = m_step; }
+    }
+    // Dos pulsaciones seguidas en menos de 0.2 s.
+    bool spamming() const {
+        return m_step - m_lastPress < 48 && m_lastPress - m_prevPress < 48;
+    }
+    // Como mucho un aviso cada medio segundo.
+    bool canBeep() {
+        if (m_step - m_lastBeep < 120) return false;
+        m_lastBeep = m_step;
+        return true;
+    }
 
     // Medidor de straight fly sobre las ultimas entradas del jugador 1.
     struct Rhythm {
@@ -78,4 +94,5 @@ private:
     std::array<Channel, 2> m_channels;
     Stats m_current, m_previous;
     int64_t m_step = 0;
+    int64_t m_lastPress = -1000, m_prevPress = -2000, m_lastBeep = -1000;
 };

@@ -44,7 +44,21 @@ class $modify(WSBGameLayer, GJBaseGameLayer) {
         bool const active = this->pilotActive() && !m_player1->m_isDead;
         bool hold = false;
         if (active) {
-            hold = pilot::wantsHold(this, m_player1).value_or(buffer.userHolding);
+            float const y = m_player1->getPositionY();
+            bool const spam = buffer.spamming();
+            if (!spam || buffer.pilotAnchor < 0.f) buffer.pilotAnchor = y;
+            float const target = pilot::safeTarget(this, m_player1, buffer.pilotAnchor);
+            bool const help = std::abs(target - buffer.pilotAnchor) > 1.f;
+            if (help && buffer.canBeep()) {
+                FMODAudioEngine::sharedEngine()->playEffect("counter003.ogg");
+            }
+            buffer.pilotAnchor = target;
+            // Spameando o en peligro manda el piloto; si no, tu.
+            hold = (spam || help)
+                ? (y < target) != m_player1->m_isUpsideDown
+                : buffer.userHolding;
+        } else {
+            buffer.pilotAnchor = -1.f;
         }
         if (hold == buffer.pilotHolding) return;
         buffer.pilotHolding = hold;
@@ -57,7 +71,7 @@ class $modify(WSBGameLayer, GJBaseGameLayer) {
         }
         // Con el piloto activo, tu click se guarda y drive() lo aplica
         // cuando no hay peligro.
-        if (isPlayer1) InputBuffer::get().userHolding = down;
+        if (isPlayer1) InputBuffer::get().userInput(down);
         if (isPlayer1 && this->pilotActive()) return;
         auto const ticks = this->ticksFor(isPlayer1, down);
         int const index = isPlayer1 ? 0 : 1;
