@@ -46,7 +46,7 @@ namespace {
             m_time += dt;
             auto look = this->convertToNodeSpace(geode::cocos::getMousePos());
             float const distance = std::hypot(look.x, look.y);
-            if (distance > 7.f) look = { look.x * 7.f / distance, look.y * 7.f / distance };
+            if (distance > 7.f) look = CCPoint{ look.x * 7.f / distance, look.y * 7.f / distance };
             float const pupil = distance < 60.f ? 8.f : 6.f;
             m_draw->clear();
             m_draw->drawDot({ 0.f, 0.f }, 17.f, m_color);
