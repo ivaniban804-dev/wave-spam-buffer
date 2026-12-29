@@ -29,8 +29,13 @@ private:
     std::array<CCMenuItemSpriteExtra*, 4> m_presets{};
 
     // Cada pestana es la lista de sus nodos; se muestran u ocultan juntos.
-    std::array<std::vector<cocos2d::CCNode*>, 3> m_pages;
-    std::array<CCMenuItemSpriteExtra*, 3> m_tabs{};
+    std::array<std::vector<cocos2d::CCNode*>, 4> m_pages;
+    std::array<CCMenuItemSpriteExtra*, 4> m_tabs{};
+    CCMenuItemToggler* m_assist = nullptr;
+    Slider* m_forceSlider = nullptr;
+    Slider* m_marginSlider = nullptr;
+    cocos2d::CCLabelBMFont* m_forceValue = nullptr;
+    cocos2d::CCLabelBMFont* m_marginValue = nullptr;
     int m_page = 0;
 
     void addCard(float x, float y, float width, float height, int page = -1);
@@ -45,6 +50,10 @@ private:
     void buildBuffer();
     void buildData();
     void buildOptions();
+    void buildAssist();
+    void onAssist(cocos2d::CCObject*);
+    void onForce(cocos2d::CCObject*);
+    void onMargin(cocos2d::CCObject*);
     void addTrace();
     void showPage(int page);
     void onTab(cocos2d::CCObject* sender);

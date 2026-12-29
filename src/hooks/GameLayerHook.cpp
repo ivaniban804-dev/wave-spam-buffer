@@ -38,7 +38,15 @@ class $modify(WSBGameLayer, GJBaseGameLayer) {
             return GJBaseGameLayer::handleButton(down, button, isPlayer1);
         }
         auto const ticks = this->ticksFor(isPlayer1, down);
-        if (InputBuffer::get().push(isPlayer1 ? 0 : 1, down, ticks)) {
+        int const index = isPlayer1 ? 0 : 1;
+        auto player = isPlayer1 ? m_player1 : m_player2;
+        int64_t correction = 0;
+        if (settings::current.enabled && settings::current.assist &&
+            player && player->m_isDart &&
+            !(settings::current.miniOnly && player->m_vehicleSize >= 1.f)) {
+            correction = InputBuffer::get().correctionFor(index, down);
+        }
+        if (InputBuffer::get().push(index, down, ticks, correction)) {
             GJBaseGameLayer::handleButton(down, button, isPlayer1);
         } else {
             // Si el buffer ya no aplica (ticks 0), sale en orden al momento.

@@ -6,7 +6,7 @@
     },
     "id": "controlpaper-inputbuffer.wave-spam-buffer",
     "name": "Wave Spam Buffer",
-    "version": "v0.6.0",
+    "version": "v0.7.0",
     "developer": "controlpaper-inputbuffer",
     "description": "Input buffer configurable para el control manual del Wave.",
     "settings": {
@@ -61,6 +61,26 @@
             "name": "Indicador sube/recto/baja",
             "description": "Muestra hacia donde te lleva tu ritmo y los CPS.",
             "default": true
+        },
+        "assist": {
+            "type": "bool",
+            "name": "Auto recto",
+            "description": "Corrige tus toques para volar recto. Con esto activo no se guarda el progreso.",
+            "default": false
+        },
+        "assist-ticks": {
+            "type": "int",
+            "name": "Fuerza de Auto recto (ticks)",
+            "default": 4,
+            "min": 1,
+            "max": 12
+        },
+        "assist-margin": {
+            "type": "int",
+            "name": "Margen de Auto recto (%)",
+            "default": 12,
+            "min": 5,
+            "max": 30
         }
     }
 }

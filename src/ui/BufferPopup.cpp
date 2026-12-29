@@ -99,14 +99,15 @@ bool BufferPopup::init() {
     if (!Popup::init(400.f, 285.f, "GJ_square02.png")) return false;
     this->setTitle("Wave Spam Buffer");
 
-    char const* tabs[] = { "Buffer", "Datos", "Opciones" };
-    for (int i = 0; i < 3; ++i) {
-        m_tabs[i] = this->addButton(tabs[i], 90.f + i * 110.f, 232.f,
+    char const* tabs[] = { "Buffer", "Auto", "Datos", "Opciones" };
+    for (int i = 0; i < 4; ++i) {
+        m_tabs[i] = this->addButton(tabs[i], 62.f + i * 92.f, 232.f,
             menu_selector(BufferPopup::onTab), i, -1);
     }
     this->addCard(200.f, 114.f, 370.f, 198.f);
 
     this->buildBuffer();
+    this->buildAssist();
     this->buildData();
     this->buildOptions();
     this->refresh();
@@ -150,20 +151,20 @@ void BufferPopup::buildData() {
     char const* captions[] = { "Pulsaciones", "Max CPS", "Retrasadas", "Media ticks" };
     for (int i = 0; i < 4; ++i) {
         float const x = 65.f + i * 90.f;
-        this->addCard(x, 178.f, 82.f, 52.f, 1);
-        this->addText(values[i], x, 186.f, .55f, 1)->setColor(kAccent);
-        this->addText(captions[i], x, 164.f, .5f, 1, "chatFont.fnt");
+        this->addCard(x, 178.f, 82.f, 52.f, 2);
+        this->addText(values[i], x, 186.f, .55f, 2)->setColor(kAccent);
+        this->addText(captions[i], x, 164.f, .5f, 2, "chatFont.fnt");
     }
     this->addTrace();
 }
 
 // Zigzag del ultimo intento: gris = tu clic, celeste = lo que recibe el juego.
 void BufferPopup::addTrace() {
-    this->addText("Gris: tu clic   Celeste: con buffer", 200.f, 134.f, .55f, 1, "chatFont.fnt");
+    this->addText("Gris: tu clic   Celeste: con buffer", 200.f, 134.f, .55f, 2, "chatFont.fnt");
 
     auto const& trace = InputBuffer::get().stats().trace;
     if (trace.size() < 2) {
-        this->addText("Haz spam con el Wave", 200.f, 75.f, .65f, 1, "chatFont.fnt");
+        this->addText("Haz spam con el Wave", 200.f, 75.f, .65f, 2, "chatFont.fnt");
         return;
     }
 
@@ -171,7 +172,7 @@ void BufferPopup::addTrace() {
     auto const span = std::max<int64_t>(1, trace.back().applied - first);
     auto draw = CCDrawNode::create();
     m_mainLayer->addChild(draw);
-    m_pages[1].push_back(draw);
+    m_pages[2].push_back(draw);
 
     auto plot = [&](bool applied, ccColor4F color) {
         CCPoint previous{ 40.f, 75.f };
@@ -193,16 +194,37 @@ void BufferPopup::addTrace() {
 }
 
 void BufferPopup::buildOptions() {
-    m_mini = this->addToggle("Solo Wave mini", 186.f, menu_selector(BufferPopup::onMini), 2);
-    m_hud = this->addToggle("Indicador en pantalla", 146.f, menu_selector(BufferPopup::onHud), 2);
+    m_mini = this->addToggle("Solo Wave mini", 186.f, menu_selector(BufferPopup::onMini), 3);
+    m_hud = this->addToggle("Indicador en pantalla", 146.f, menu_selector(BufferPopup::onHud), 3);
     m_diagnostic = this->addToggle("Diagnostico", 106.f,
-        menu_selector(BufferPopup::onDiagnostic), 2);
-    this->addButton("Restablecer", 200.f, 52.f, menu_selector(BufferPopup::onReset), 0, 2);
+        menu_selector(BufferPopup::onDiagnostic), 3);
+    this->addButton("Restablecer", 200.f, 52.f, menu_selector(BufferPopup::onReset), 0, 3);
+}
+
+void BufferPopup::buildAssist() {
+    m_assist = this->addToggle("Auto recto", 190.f,
+        menu_selector(BufferPopup::onAssist), 1);
+
+    auto slider = [&](float y, cocos2d::SEL_MenuHandler handler) {
+        auto node = Slider::create(this, handler, .9f);
+        node->setPosition({ 200.f, y });
+        m_mainLayer->addChild(node);
+        m_pages[1].push_back(node);
+        return node;
+    };
+    m_forceValue = this->addText("", 200.f, 154.f, .35f, 1);
+    m_forceSlider = slider(134.f, menu_selector(BufferPopup::onForce));
+    m_marginValue = this->addText("", 200.f, 104.f, .35f, 1);
+    m_marginSlider = slider(84.f, menu_selector(BufferPopup::onMargin));
+    this->addText("Iguala tus toques cuando intentas ir recto.",
+        200.f, 52.f, .55f, 1, "chatFont.fnt");
+    this->addText("Con Auto recto no se guarda el progreso.",
+        200.f, 34.f, .55f, 1, "chatFont.fnt");
 }
 
 void BufferPopup::showPage(int page) {
     m_page = page;
-    for (int i = 0; i < 3; ++i) {
+    for (int i = 0; i < 4; ++i) {
         for (auto node : m_pages[i]) node->setVisible(i == page);
         m_tabs[i]->setColor(i == page ? kAccent : ccColor3B{ 150, 150, 150 });
     }
@@ -223,6 +245,9 @@ void BufferPopup::refresh() {
     m_diagnostic->toggle(s.diagnostic);
     m_mini->toggle(s.miniOnly);
     m_hud->toggle(s.hud);
+    m_assist->toggle(s.assist);
+    m_forceSlider->setValue((s.assistTicks - 1) / 11.f);
+    m_marginSlider->setValue((s.assistMargin - 5) / 25.f);
     m_slider->setValue(static_cast<float>(s.bufferTicks) / kMaxTicks);
     m_releaseSlider->setValue(static_cast<float>(s.releaseTicks) / kMaxTicks);
     this->updateValues();
@@ -265,6 +290,8 @@ void BufferPopup::updateValues() {
     auto const& s = settings::current;
     m_value->setString(fmt::format("Minimo pulsado: {} ticks", s.bufferTicks).c_str());
     m_releaseValue->setString(fmt::format("Minimo suelto: {} ticks", s.releaseTicks).c_str());
+    m_forceValue->setString(fmt::format("Fuerza: hasta {} ticks", s.assistTicks).c_str());
+    m_marginValue->setString(fmt::format("Margen: {}%", s.assistMargin).c_str());
 }
 
 void BufferPopup::onMini(CCObject*) {
@@ -282,5 +309,24 @@ void BufferPopup::onReset(CCObject*) {
     save<int64_t>("release-ticks", kDefaultTicks);
     save<bool>("mini-only", false);
     save<bool>("hud", true);
+    save<bool>("assist", false);
+    save<int64_t>("assist-ticks", 4);
+    save<int64_t>("assist-margin", 12);
     this->refresh();
+}
+
+void BufferPopup::onAssist(CCObject*) {
+    save<bool>("assist", !settings::current.assist);
+}
+
+void BufferPopup::onForce(CCObject*) {
+    save<int64_t>("assist-ticks",
+        std::clamp<int64_t>(1 + std::lround(m_forceSlider->getValue() * 11), 1, 12));
+    this->updateValues();
+}
+
+void BufferPopup::onMargin(CCObject*) {
+    save<int64_t>("assist-margin",
+        std::clamp<int64_t>(5 + std::lround(m_marginSlider->getValue() * 25), 5, 30));
+    this->updateValues();
 }

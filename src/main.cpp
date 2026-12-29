@@ -25,6 +25,15 @@ $on_mod(Loaded) {
     listenForSettingChanges<bool>("mini-only", [](bool) {
         settings::reload();
     });
+    listenForSettingChanges<bool>("assist", [](bool) {
+        settings::reload();
+    });
+    listenForSettingChanges<int64_t>("assist-ticks", [](int64_t) {
+        settings::reload();
+    });
+    listenForSettingChanges<int64_t>("assist-margin", [](int64_t) {
+        settings::reload();
+    });
     listenForSettingChanges<bool>("hud", [](bool) {
         settings::reload();
     });

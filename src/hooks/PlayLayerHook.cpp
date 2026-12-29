@@ -1,5 +1,6 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/PlayLayer.hpp>
+#include <Geode/modify/GJGameLevel.hpp>
 
 #include "../InputBuffer.hpp"
 #include "../Settings.hpp"
@@ -8,10 +9,43 @@
 
 using namespace geode::prelude;
 
+// Si la correccion se uso en este nivel, no se guarda progreso hasta salir.
 class $modify(WSBPlayLayer, PlayLayer) {
+    struct Fields {
+        bool assisted = false;
+    };
+
+    bool usedAssist() {
+        if (settings::current.enabled && settings::current.assist) {
+            m_fields->assisted = true;
+        }
+        return m_fields->assisted;
+    }
+
     void resetLevel() {
         InputBuffer::get().reset();
         PlayLayer::resetLevel();
+    }
+
+    void postUpdate(float dt) {
+        this->usedAssist();
+        PlayLayer::postUpdate(dt);
+    }
+
+    void levelComplete() {
+        bool const wasTest = m_isTestMode;
+        if (this->usedAssist()) m_isTestMode = true;
+        PlayLayer::levelComplete();
+        m_isTestMode = wasTest;
+    }
+};
+
+class $modify(WSBGameLevel, GJGameLevel) {
+    void savePercentage(int percent, bool isPracticeMode, int clicks, int attempts, bool isChkValid) {
+        if (auto layer = PlayLayer::get()) {
+            if (static_cast<WSBPlayLayer*>(layer)->usedAssist()) return;
+        }
+        GJGameLevel::savePercentage(percent, isPracticeMode, clicks, attempts, isChkValid);
     }
 };
 

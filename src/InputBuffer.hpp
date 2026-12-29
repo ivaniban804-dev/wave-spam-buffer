@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <deque>
 #include <optional>
+#include <utility>
 #include <vector>
 
 // Buffer por ticks. Impone una separacion minima entre cambios del Wave
@@ -40,7 +41,11 @@ public:
     std::optional<Rhythm> rhythm() const;
 
     // true: aplicar ya. false: queda en cola.
-    bool push(int player, bool down, int64_t ticks);
+    // correction: ticks extra que la correccion quiere retrasar esta entrada.
+    bool push(int player, bool down, int64_t ticks, int64_t correction);
+
+    // Cuanto retrasar esta entrada para que pulsar y soltar duren igual.
+    int64_t correctionFor(int player, bool down) const;
 
     // Direccion de la primera entrada en cola, si la hay.
     std::optional<bool> peek(int player) const {
@@ -58,10 +63,12 @@ public:
     Stats const& stats() const;
 
 private:
-    struct Pending { bool down; int64_t arrival; };
+    struct Pending { bool down; int64_t arrival; int64_t due; };
     struct Channel {
         std::deque<Pending> queue;
         int64_t lastApplied = -1000;
+        // Toques reales del jugador (antes de cualquier retraso).
+        std::deque<std::pair<int64_t, bool>> physical;
     };
 
     void count(int player, bool down, int64_t arrival);

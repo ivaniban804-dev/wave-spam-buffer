@@ -12,15 +12,45 @@ InputBuffer& InputBuffer::get() {
     return instance;
 }
 
-bool InputBuffer::push(int player, bool down, int64_t ticks) {
+bool InputBuffer::push(int player, bool down, int64_t ticks, int64_t correction) {
     auto& channel = m_channels[player];
-    if (channel.queue.empty() && m_step - channel.lastApplied >= ticks) {
+    channel.physical.push_back({ m_step, down });
+    if (channel.physical.size() > 7) channel.physical.pop_front();
+
+    if (correction == 0 && channel.queue.empty() &&
+        m_step - channel.lastApplied >= ticks) {
         channel.lastApplied = m_step;
         this->count(player, down, m_step);
         return true;
     }
-    channel.queue.push_back({ down, m_step });
+    channel.queue.push_back({ down, m_step, m_step + correction });
     return false;
+}
+
+int64_t InputBuffer::correctionFor(int player, bool down) const {
+    auto const& physical = m_channels[player].physical;
+    if (physical.size() < 5) return 0;
+    if (m_step - physical.back().first > 120) return 0;
+
+    double hold = 0, release = 0;
+    int holds = 0, releases = 0;
+    for (size_t i = 1; i < physical.size(); ++i) {
+        auto const length = physical[i].first - physical[i - 1].first;
+        if (length > 120) return 0;  // hubo una pausa: no es spam
+        if (physical[i - 1].second) { hold += length; ++holds; }
+        else { release += length; ++releases; }
+    }
+    if (!holds || !releases) return 0;
+    hold /= holds;
+    release /= releases;
+
+    // Fuera del margen, el jugador quiere subir o bajar: no se toca.
+    double const balance = 100.0 * hold / (hold + release);
+    if (std::abs(balance - 50.0) > settings::current.assistMargin) return 0;
+
+    // Retrasar la pulsacion acorta el tramo pulsado (y al reves al soltar).
+    double const half = down ? (hold - release) / 2 : (release - hold) / 2;
+    return std::clamp<int64_t>(std::llround(half), 0, settings::current.assistTicks);
 }
 
 std::optional<bool> InputBuffer::pop(int player, int64_t ticks) {
@@ -28,10 +58,12 @@ std::optional<bool> InputBuffer::pop(int player, int64_t ticks) {
     if (channel.queue.empty()) return std::nullopt;
 
     auto const next = channel.queue.front();
-    // Se aplica cuando ya hay separacion o cuando alcanza el retraso maximo.
-    if (m_step - channel.lastApplied < ticks && m_step - next.arrival < ticks) {
-        return std::nullopt;
-    }
+    // Espera a la correccion y a la separacion minima del buffer.
+    bool const corrected = m_step >= next.due || !settings::current.assist;
+    bool const spaced = m_step - channel.lastApplied >= ticks ||
+        m_step - next.arrival >= ticks;
+    if (!corrected || !spaced) return std::nullopt;
+
     channel.queue.pop_front();
     channel.lastApplied = m_step;
     this->count(player, next.down, next.arrival);
