@@ -1,0 +1,23 @@
+name: Compilar mod
+
+on:
+  workflow_dispatch:
+  push:
+
+jobs:
+  build:
+    name: Windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Compilar
+        id: build
+        uses: geode-sdk/build-geode-mod@main
+
+      - name: Guardar el archivo .geode
+        uses: actions/upload-artifact@v7
+        with:
+          name: WaveSpamBuffer
+          path: ${{ steps.build.outputs.build-output }}/*.geode
+          if-no-files-found: error

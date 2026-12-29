@@ -1,0 +1,34 @@
+{
+    "geode": "6.2.0",
+    "gd": {
+        "win": "2.2091",
+        "android": "2.2091"
+    },
+    "id": "controlpaper-inputbuffer.wave-spam-buffer",
+    "name": "Wave Spam Buffer",
+    "version": "v0.1.0",
+    "developer": "controlpaper-inputbuffer",
+    "description": "Input buffer configurable para el control manual del Wave.",
+    "settings": {
+        "enabled": {
+            "type": "bool",
+            "name": "Input buffer",
+            "description": "Activa o desactiva el mod.",
+            "default": true
+        },
+        "buffer-ms": {
+            "type": "int",
+            "name": "Tiempo del buffer (ms)",
+            "description": "Aun sin efecto: se implementa en el paso 4.",
+            "default": 8,
+            "min": 0,
+            "max": 30
+        },
+        "diagnostic": {
+            "type": "bool",
+            "name": "Diagnostico",
+            "description": "Anota en el registro las entradas del Wave.",
+            "default": false
+        }
+    }
+}
