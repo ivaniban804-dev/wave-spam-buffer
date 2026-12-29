@@ -6,7 +6,7 @@
     },
     "id": "controlpaper-inputbuffer.wave-spam-buffer",
     "name": "Wave Spam Buffer",
-    "version": "v0.2.0",
+    "version": "v0.3.0",
     "developer": "controlpaper-inputbuffer",
     "description": "Input buffer configurable para el control manual del Wave.",
     "settings": {
@@ -15,14 +15,6 @@
             "name": "Input buffer",
             "description": "Activa o desactiva el mod.",
             "default": true
-        },
-        "buffer-ms": {
-            "type": "int",
-            "name": "Tiempo del buffer (ms)",
-            "description": "Aun sin efecto: se implementa en el paso 4.",
-            "default": 8,
-            "min": 0,
-            "max": 30
         },
         "diagnostic": {
             "type": "bool",
@@ -41,6 +33,14 @@
             "platforms": [
                 "win"
             ]
+        },
+        "buffer-ticks": {
+            "type": "int",
+            "name": "Ticks de buffer",
+            "description": "Separacion minima entre pulsar y soltar en el Wave, y retraso maximo. 1 tick = 4.17 ms.",
+            "default": 2,
+            "min": 0,
+            "max": 12
         }
     }
 }

@@ -1,23 +1,57 @@
 #pragma once
 
-#include <chrono>
-#include <cstddef>
+#include <array>
+#include <cstdint>
+#include <deque>
+#include <optional>
+#include <vector>
 
-// Logica del buffer, separada de los hooks.
-// Paso 3: solo observa las entradas. NO las retrasa, descarta ni genera.
+// Buffer por ticks. Impone una separacion minima entre cambios del Wave
+// (pulsar/soltar). Nunca inventa, descarta ni reordena entradas, y ninguna
+// se retrasa mas de N ticks.
 class InputBuffer {
 public:
+    // Una entrada: cuando llego, cuando se aplico y si era pulsacion.
+    struct Sample {
+        int64_t arrival;
+        int64_t applied;
+        bool down;
+    };
+
+    struct Stats {
+        int presses = 0;
+        int delayed = 0;
+        int64_t delayTicks = 0;
+        int maxCps = 0;
+        std::vector<Sample> trace;  // ultimas entradas del jugador 1
+        std::deque<int64_t> recent; // pulsaciones del ultimo segundo
+    };
+
     static InputBuffer& get();
 
-    // Registra una pulsacion (down = true) o una liberacion del Wave.
-    void record(bool down, bool isPlayer1);
+    void step() { ++m_step; }
 
-    // Olvida el estado (al reiniciar el nivel o cambiar ajustes).
+    // true: aplicar ya. false: queda en cola.
+    bool push(int player, bool down, int64_t ticks);
+
+    // Siguiente entrada en cola que ya toca aplicar.
+    std::optional<bool> pop(int player, int64_t ticks);
+
     void reset();
 
-private:
-    using Clock = std::chrono::steady_clock;
+    // Intento actual o, si esta vacio, el anterior.
+    Stats const& stats() const;
 
-    Clock::time_point m_last{};
-    std::size_t m_count = 0;
+private:
+    struct Pending { bool down; int64_t arrival; };
+    struct Channel {
+        std::deque<Pending> queue;
+        int64_t lastApplied = -1000;
+    };
+
+    void count(int player, bool down, int64_t arrival);
+
+    std::array<Channel, 2> m_channels;
+    Stats m_current, m_previous;
+    int64_t m_step = 0;
 };

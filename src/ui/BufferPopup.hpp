@@ -2,13 +2,12 @@
 
 #include <Geode/Geode.hpp>
 #include <Geode/ui/Popup.hpp>
+#include <array>
 
-// Panel del mod: activar, intensidad, tiempo, diagnostico y restablecer.
+// Panel del mod: ajustes a la izquierda, datos del intento a la derecha.
 class BufferPopup : public geode::Popup {
 public:
     static BufferPopup* create();
-
-    // Abre el panel (o lo cierra si ya esta abierto).
     static void toggleOpen();
 
 protected:
@@ -22,9 +21,15 @@ private:
     CCMenuItemToggler* m_diagnostic = nullptr;
     Slider* m_slider = nullptr;
     cocos2d::CCLabelBMFont* m_value = nullptr;
+    std::array<CCMenuItemSpriteExtra*, 4> m_presets{};
 
-    void addToggleRow(char const* text, float y, CCMenuItemToggler* toggler);
-    void setBufferMs(int64_t ms);
+    void addCard(float x, float y, float width, float height);
+    cocos2d::CCLabelBMFont* addText(
+        std::string const& text, float x, float y, float scale,
+        char const* font = "bigFont.fnt");
+    void addStats();
+    void addTrace();
+    void setTicks(int64_t ticks);
     void refresh();
 
     void onEnabled(cocos2d::CCObject*);

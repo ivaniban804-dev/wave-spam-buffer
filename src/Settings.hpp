@@ -8,7 +8,7 @@ namespace settings {
     struct Values {
         bool enabled = true;
         bool diagnostic = false;
-        int64_t bufferMs = 8;
+        int64_t bufferTicks = 2;
     };
 
     inline Values current;
@@ -17,6 +17,6 @@ namespace settings {
         auto mod = geode::Mod::get();
         current.enabled = mod->getSettingValue<bool>("enabled");
         current.diagnostic = mod->getSettingValue<bool>("diagnostic");
-        current.bufferMs = mod->getSettingValue<int64_t>("buffer-ms");
+        current.bufferTicks = mod->getSettingValue<int64_t>("buffer-ticks");
     }
 }
