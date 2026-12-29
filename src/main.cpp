@@ -3,6 +3,7 @@
 
 #include "InputBuffer.hpp"
 #include "Settings.hpp"
+#include "ui/BufferPopup.hpp"
 
 using namespace geode::prelude;
 
@@ -19,5 +20,9 @@ $on_mod(Loaded) {
     });
     listenForSettingChanges<bool>("diagnostic", [](bool) {
         settings::reload();
+    });
+
+    listenForKeybindSettingPresses("open-panel", [](Keybind const&, bool down, bool repeat, double) {
+        if (down && !repeat) BufferPopup::toggleOpen();
     });
 }
