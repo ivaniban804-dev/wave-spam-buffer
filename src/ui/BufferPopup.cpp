@@ -95,28 +95,37 @@ bool BufferPopup::init() {
         m_presets[i] = button;
     }
 
-    m_value = this->addText("", 118.f, 108.f, .35f);
+    m_value = this->addText("", 118.f, 112.f, .3f);
     m_slider = Slider::create(this, menu_selector(BufferPopup::onSlider), .8f);
-    m_slider->setPosition({ 118.f, 86.f });
+    m_slider->setPosition({ 118.f, 94.f });
     m_mainLayer->addChild(m_slider);
 
-    this->addText("1 tick = 4.17 ms a 240 TPS", 118.f, 56.f, .5f, "chatFont.fnt");
+    m_releaseValue = this->addText("", 118.f, 70.f, .3f);
+    m_releaseSlider = Slider::create(
+        this, menu_selector(BufferPopup::onReleaseSlider), .8f);
+    m_releaseSlider->setPosition({ 118.f, 52.f });
+    m_mainLayer->addChild(m_releaseSlider);
 
     // Columna derecha: datos
     this->addStats();
     this->addTrace();
 
     // Pie
-    this->addText("Diagnostico", 68.f, 18.f, .35f);
-    m_diagnostic = CCMenuItemToggler::createWithStandardSprites(
-        this, menu_selector(BufferPopup::onDiagnostic), .55f);
-    m_diagnostic->setPosition({ 130.f, 18.f });
-    m_buttonMenu->addChild(m_diagnostic);
+    auto footer = [&](char const* text, float x, cocos2d::SEL_MenuHandler handler) {
+        this->addText(text, x, 18.f, .3f);
+        auto toggler = CCMenuItemToggler::createWithStandardSprites(this, handler, .5f);
+        toggler->setPosition({ x + 40.f, 18.f });
+        m_buttonMenu->addChild(toggler);
+        return toggler;
+    };
+    m_diagnostic = footer("Diagnos.", 40.f, menu_selector(BufferPopup::onDiagnostic));
+    m_mini = footer("Solo mini", 126.f, menu_selector(BufferPopup::onMini));
+    m_hud = footer("Medidor", 212.f, menu_selector(BufferPopup::onHud));
 
     auto reset = CCMenuItemSpriteExtra::create(
         ButtonSprite::create("Restablecer", .5f),
         this, menu_selector(BufferPopup::onReset));
-    reset->setPosition({ 330.f, 18.f });
+    reset->setPosition({ 360.f, 18.f });
     m_buttonMenu->addChild(reset);
 
     this->refresh();
@@ -178,11 +187,13 @@ void BufferPopup::refresh() {
     auto const& s = settings::current;
     m_enabled->toggle(s.enabled);
     m_diagnostic->toggle(s.diagnostic);
+    m_mini->toggle(s.miniOnly);
+    m_hud->toggle(s.hud);
     m_slider->setValue(static_cast<float>(s.bufferTicks) / kMaxTicks);
-    m_value->setString(fmt::format(
-        "{} ticks ({:.1f} ms max)", s.bufferTicks, s.bufferTicks * 1000.0 / 240.0).c_str());
+    m_releaseSlider->setValue(static_cast<float>(s.releaseTicks) / kMaxTicks);
+    this->updateValues();
     for (int i = 0; i < 4; ++i) {
-        bool const selected = s.bufferTicks == kPresets[i];
+        bool const selected = s.bufferTicks == kPresets[i] && s.releaseTicks == kPresets[i];
         m_presets[i]->setColor(selected ? kAccent : ccColor3B{ 255, 255, 255 });
         m_presets[i]->setScale(selected ? 1.1f : 1.f);
         m_presets[i]->m_baseScale = selected ? 1.1f : 1.f;
@@ -199,20 +210,43 @@ void BufferPopup::onDiagnostic(CCObject*) {
 }
 
 void BufferPopup::onPreset(CCObject* sender) {
-    this->setTicks(static_cast<CCNode*>(sender)->getTag());
+    int64_t const ticks = static_cast<CCNode*>(sender)->getTag();
+    this->setTicks(ticks);
+    save<int64_t>("release-ticks", ticks);
     this->refresh();
 }
 
 void BufferPopup::onSlider(CCObject*) {
     this->setTicks(std::lround(m_slider->getValue() * kMaxTicks));
-    auto const ticks = settings::current.bufferTicks;
-    m_value->setString(fmt::format(
-        "{} ticks ({:.1f} ms max)", ticks, ticks * 1000.0 / 240.0).c_str());
+    this->updateValues();
+}
+
+void BufferPopup::onReleaseSlider(CCObject*) {
+    save<int64_t>("release-ticks",
+        std::clamp<int64_t>(std::lround(m_releaseSlider->getValue() * kMaxTicks), 0, kMaxTicks));
+    this->updateValues();
+}
+
+void BufferPopup::updateValues() {
+    auto const& s = settings::current;
+    m_value->setString(fmt::format("Minimo pulsado: {} ticks", s.bufferTicks).c_str());
+    m_releaseValue->setString(fmt::format("Minimo suelto: {} ticks", s.releaseTicks).c_str());
+}
+
+void BufferPopup::onMini(CCObject*) {
+    save<bool>("mini-only", !settings::current.miniOnly);
+}
+
+void BufferPopup::onHud(CCObject*) {
+    save<bool>("hud", !settings::current.hud);
 }
 
 void BufferPopup::onReset(CCObject*) {
     save<bool>("enabled", true);
     save<bool>("diagnostic", false);
     this->setTicks(kDefaultTicks);
+    save<int64_t>("release-ticks", kDefaultTicks);
+    save<bool>("mini-only", false);
+    save<bool>("hud", true);
     this->refresh();
 }

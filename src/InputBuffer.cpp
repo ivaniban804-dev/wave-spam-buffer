@@ -3,6 +3,7 @@
 
 #include <Geode/Geode.hpp>
 #include <algorithm>
+#include <cmath>
 
 using namespace geode::prelude;
 
@@ -64,6 +65,34 @@ void InputBuffer::reset() {
     m_current = {};
     m_channels = {};
     m_step = 0;
+}
+
+std::optional<InputBuffer::Rhythm> InputBuffer::rhythm() const {
+    auto const& trace = m_current.trace;
+    if (trace.size() < 6 || m_step - trace.back().applied > 120) return std::nullopt;
+
+    double hold = 0, release = 0, sum = 0, squares = 0;
+    int count = 0, presses = 0;
+    int64_t span = 0;
+    for (size_t i = trace.size() - 1; i > 0 && count < 12; --i) {
+        auto const length = trace[i].applied - trace[i - 1].applied;
+        if (length > 120) break;  // pausa larga: ya no es spam
+        (trace[i - 1].down ? hold : release) += length;
+        presses += trace[i - 1].down;
+        sum += length;
+        squares += static_cast<double>(length) * length;
+        span += length;
+        ++count;
+    }
+    if (count < 4 || span == 0) return std::nullopt;
+
+    double const mean = sum / count;
+    double const deviation = std::sqrt(std::max(0.0, squares / count - mean * mean));
+    return Rhythm{
+        static_cast<int>(std::lround(100.0 * hold / (hold + release))),
+        static_cast<int>(std::lround(std::clamp(100.0 * (1.0 - deviation / mean), 0.0, 100.0))),
+        static_cast<int>(std::lround(presses * 240.0 / span)),
+    };
 }
 
 InputBuffer::Stats const& InputBuffer::stats() const {

@@ -20,6 +20,10 @@ private:
     CCMenuItemToggler* m_enabled = nullptr;
     CCMenuItemToggler* m_diagnostic = nullptr;
     Slider* m_slider = nullptr;
+    Slider* m_releaseSlider = nullptr;
+    cocos2d::CCLabelBMFont* m_releaseValue = nullptr;
+    CCMenuItemToggler* m_mini = nullptr;
+    CCMenuItemToggler* m_hud = nullptr;
     cocos2d::CCLabelBMFont* m_value = nullptr;
     std::array<CCMenuItemSpriteExtra*, 4> m_presets{};
 
@@ -36,5 +40,9 @@ private:
     void onDiagnostic(cocos2d::CCObject*);
     void onPreset(cocos2d::CCObject* sender);
     void onSlider(cocos2d::CCObject*);
+    void onReleaseSlider(cocos2d::CCObject*);
+    void onMini(cocos2d::CCObject*);
+    void onHud(cocos2d::CCObject*);
+    void updateValues();
     void onReset(cocos2d::CCObject*);
 };

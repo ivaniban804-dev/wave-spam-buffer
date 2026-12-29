@@ -6,7 +6,7 @@
     },
     "id": "controlpaper-inputbuffer.wave-spam-buffer",
     "name": "Wave Spam Buffer",
-    "version": "v0.3.0",
+    "version": "v0.4.0",
     "developer": "controlpaper-inputbuffer",
     "description": "Input buffer configurable para el control manual del Wave.",
     "settings": {
@@ -36,11 +36,31 @@
         },
         "buffer-ticks": {
             "type": "int",
-            "name": "Ticks de buffer",
+            "name": "Minimo pulsado (ticks)",
             "description": "Separacion minima entre pulsar y soltar en el Wave, y retraso maximo. 1 tick = 4.17 ms.",
             "default": 2,
             "min": 0,
             "max": 12
+        },
+        "release-ticks": {
+            "type": "int",
+            "name": "Minimo suelto (ticks)",
+            "description": "Tiempo minimo sin pulsar antes de la siguiente pulsacion.",
+            "default": 2,
+            "min": 0,
+            "max": 12
+        },
+        "mini-only": {
+            "type": "bool",
+            "name": "Solo mini",
+            "description": "El buffer solo actua en Wave mini.",
+            "default": false
+        },
+        "hud": {
+            "type": "bool",
+            "name": "Medidor de straight fly",
+            "description": "Muestra equilibrio, regularidad y CPS mientras haces spam.",
+            "default": true
         }
     }
 }

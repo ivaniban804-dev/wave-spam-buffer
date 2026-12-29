@@ -19,6 +19,15 @@ $on_mod(Loaded) {
     listenForSettingChanges<bool>("diagnostic", [](bool) {
         settings::reload();
     });
+    listenForSettingChanges<int64_t>("release-ticks", [](int64_t) {
+        settings::reload();
+    });
+    listenForSettingChanges<bool>("mini-only", [](bool) {
+        settings::reload();
+    });
+    listenForSettingChanges<bool>("hud", [](bool) {
+        settings::reload();
+    });
 
     listenForKeybindSettingPresses("open-panel", [](Keybind const&, bool down, bool repeat, double) {
         if (down && !repeat) BufferPopup::toggleOpen();

@@ -8,7 +8,10 @@ namespace settings {
     struct Values {
         bool enabled = true;
         bool diagnostic = false;
-        int64_t bufferTicks = 2;
+        int64_t bufferTicks = 2;   // minimo manteniendo pulsado
+        int64_t releaseTicks = 2;  // minimo sin pulsar
+        bool miniOnly = false;
+        bool hud = true;
     };
 
     inline Values current;
@@ -18,5 +21,8 @@ namespace settings {
         current.enabled = mod->getSettingValue<bool>("enabled");
         current.diagnostic = mod->getSettingValue<bool>("diagnostic");
         current.bufferTicks = mod->getSettingValue<int64_t>("buffer-ticks");
+        current.releaseTicks = mod->getSettingValue<int64_t>("release-ticks");
+        current.miniOnly = mod->getSettingValue<bool>("mini-only");
+        current.hud = mod->getSettingValue<bool>("hud");
     }
 }

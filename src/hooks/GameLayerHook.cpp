@@ -12,16 +12,22 @@ class $modify(WSBGameLayer, GJBaseGameLayer) {
         return playLayer && static_cast<GJBaseGameLayer*>(playLayer) == this;
     }
 
-    // Ticks de buffer para este jugador (0 = sin buffer).
-    int64_t ticksFor(bool isPlayer1) {
+    // Separacion minima antes de aplicar este cambio (0 = sin buffer).
+    int64_t ticksFor(bool isPlayer1, bool down) {
         auto player = isPlayer1 ? m_player1 : m_player2;
-        if (!settings::current.enabled || !player || !player->m_isDart) return 0;
-        return settings::current.bufferTicks;
+        auto const& s = settings::current;
+        if (!s.enabled || !player || !player->m_isDart) return 0;
+        if (s.miniOnly && player->m_vehicleSize >= 1.f) return 0;
+        // Antes de soltar se respeta el minimo pulsado, y al reves.
+        return down ? s.releaseTicks : s.bufferTicks;
     }
 
-    void flush(bool isPlayer1, int64_t ticks) {
+    void flush(bool isPlayer1) {
         auto& buffer = InputBuffer::get();
-        while (auto down = buffer.pop(isPlayer1 ? 0 : 1, ticks)) {
+        int const index = isPlayer1 ? 0 : 1;
+        while (auto next = buffer.peek(index)) {
+            auto down = buffer.pop(index, this->ticksFor(isPlayer1, *next));
+            if (!down) break;
             GJBaseGameLayer::handleButton(
                 *down, static_cast<int>(PlayerButton::Jump), isPlayer1);
         }
@@ -31,12 +37,12 @@ class $modify(WSBGameLayer, GJBaseGameLayer) {
         if (!this->inPlayLayer() || button != static_cast<int>(PlayerButton::Jump)) {
             return GJBaseGameLayer::handleButton(down, button, isPlayer1);
         }
-        auto const ticks = this->ticksFor(isPlayer1);
-        // Sin buffer: primero sale lo pendiente, para conservar el orden.
-        if (ticks == 0) this->flush(isPlayer1, 0);
-
+        auto const ticks = this->ticksFor(isPlayer1, down);
         if (InputBuffer::get().push(isPlayer1 ? 0 : 1, down, ticks)) {
             GJBaseGameLayer::handleButton(down, button, isPlayer1);
+        } else {
+            // Si el buffer ya no aplica (ticks 0), sale en orden al momento.
+            this->flush(isPlayer1);
         }
     }
 
@@ -44,8 +50,8 @@ class $modify(WSBGameLayer, GJBaseGameLayer) {
     void processCommands(float dt, bool isHalfTick, bool isLastTick) {
         if (this->inPlayLayer() && !isHalfTick) {
             InputBuffer::get().step();
-            this->flush(true, this->ticksFor(true));
-            this->flush(false, this->ticksFor(false));
+            this->flush(true);
+            this->flush(false);
         }
         GJBaseGameLayer::processCommands(dt, isHalfTick, isLastTick);
     }

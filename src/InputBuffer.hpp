@@ -31,8 +31,23 @@ public:
 
     void step() { ++m_step; }
 
+    // Medidor de straight fly sobre las ultimas entradas del jugador 1.
+    struct Rhythm {
+        int balance;     // % del tiempo pulsando (50 = recto)
+        int regularity;  // 100 = todos los toques iguales
+        int cps;
+    };
+    std::optional<Rhythm> rhythm() const;
+
     // true: aplicar ya. false: queda en cola.
     bool push(int player, bool down, int64_t ticks);
+
+    // Direccion de la primera entrada en cola, si la hay.
+    std::optional<bool> peek(int player) const {
+        auto const& queue = m_channels[player].queue;
+        if (queue.empty()) return std::nullopt;
+        return queue.front().down;
+    }
 
     // Siguiente entrada en cola que ya toca aplicar.
     std::optional<bool> pop(int player, int64_t ticks);
