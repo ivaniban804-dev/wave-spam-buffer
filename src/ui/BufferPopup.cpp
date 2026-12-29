@@ -83,13 +83,21 @@ CCMenuItemSpriteExtra* BufferPopup::addButton(
     return button;
 }
 
-CCMenuItemToggler* BufferPopup::addToggle(
-    char const* text, float y, cocos2d::SEL_MenuHandler handler, int page
+// Fila con fondo: texto a la izquierda e interruptor a la derecha.
+CCMenuItemToggler* BufferPopup::addSwitch(
+    char const* text, char const* detail, float x, float y, float width,
+    cocos2d::SEL_MenuHandler handler, int page
 ) {
-    auto label = this->addText(text, 45.f, y, .45f, page);
+    this->addCard(x, y, width, 40.f, page);
+    float const left = x - width / 2.f + 12.f;
+    auto label = this->addText(text, left, detail ? y + 7.f : y, .42f, page);
     label->setAnchorPoint({ 0.f, .5f });
+    if (detail) {
+        auto info = this->addText(detail, left, y - 10.f, .5f, page, "chatFont.fnt");
+        info->setAnchorPoint({ 0.f, .5f });
+    }
     auto toggler = CCMenuItemToggler::createWithStandardSprites(this, handler, .7f);
-    toggler->setPosition({ 345.f, y });
+    toggler->setPosition({ x + width / 2.f - 22.f, y });
     m_buttonMenu->addChild(toggler);
     m_pages[page].push_back(toggler);
     return toggler;
@@ -98,6 +106,7 @@ CCMenuItemToggler* BufferPopup::addToggle(
 bool BufferPopup::init() {
     if (!Popup::init(400.f, 285.f, "GJ_square02.png")) return false;
     this->setTitle("Wave Spam Buffer");
+    m_buttonMenu->setZOrder(10); // botones por encima de las tarjetas
 
     char const* tabs[] = { "Buffer", "Auto", "Datos", "Opciones" };
     for (int i = 0; i < 4; ++i) {
@@ -116,11 +125,13 @@ bool BufferPopup::init() {
 }
 
 void BufferPopup::buildBuffer() {
-    m_enabled = this->addToggle("Input buffer", 192.f,
+    m_enabled = this->addSwitch("Input buffer", nullptr, 108.f, 188.f, 176.f,
         menu_selector(BufferPopup::onEnabled), 0);
+    m_assist = this->addSwitch("Auto recto", nullptr, 292.f, 188.f, 176.f,
+        menu_selector(BufferPopup::onAssist), 0);
 
     for (int i = 0; i < 4; ++i) {
-        m_presets[i] = this->addButton(kNames[i], 65.f + i * 90.f, 158.f,
+        m_presets[i] = this->addButton(kNames[i], 65.f + i * 90.f, 148.f,
             menu_selector(BufferPopup::onPreset), kPresets[i], 0);
     }
 
@@ -131,12 +142,12 @@ void BufferPopup::buildBuffer() {
         m_pages[0].push_back(node);
         return node;
     };
-    m_value = this->addText("", 200.f, 126.f, .35f, 0);
-    m_slider = slider(106.f, menu_selector(BufferPopup::onSlider));
-    m_releaseValue = this->addText("", 200.f, 80.f, .35f, 0);
-    m_releaseSlider = slider(60.f, menu_selector(BufferPopup::onReleaseSlider));
+    m_value = this->addText("", 200.f, 120.f, .35f, 0);
+    m_slider = slider(101.f, menu_selector(BufferPopup::onSlider));
+    m_releaseValue = this->addText("", 200.f, 76.f, .35f, 0);
+    m_releaseSlider = slider(57.f, menu_selector(BufferPopup::onReleaseSlider));
     this->addText("1 tick = 4.17 ms. Mas ticks = mas retraso.",
-        200.f, 30.f, .55f, 0, "chatFont.fnt");
+        200.f, 30.f, .5f, 0, "chatFont.fnt");
 }
 
 void BufferPopup::buildData() {
@@ -148,63 +159,31 @@ void BufferPopup::buildData() {
         fmt::format("{}", s.presses), fmt::format("{}", s.maxCps),
         fmt::format("{}", s.delayed), fmt::format("{:.1f}", average),
     };
-    char const* captions[] = { "Pulsaciones", "Max CPS", "Retrasadas", "Media ticks" };
+    char const* captions[] = { "Pulsaciones", "Max CPS", "Retrasadas", "Retraso medio (ticks)" };
     for (int i = 0; i < 4; ++i) {
-        float const x = 65.f + i * 90.f;
-        this->addCard(x, 178.f, 82.f, 52.f, 2);
-        this->addText(values[i], x, 186.f, .55f, 2)->setColor(kAccent);
-        this->addText(captions[i], x, 164.f, .5f, 2, "chatFont.fnt");
+        float const x = i % 2 ? 290.f : 110.f;
+        float const y = i < 2 ? 172.f : 96.f;
+        this->addCard(x, y, 168.f, 66.f, 2);
+        this->addText(values[i], x, y + 9.f, .8f, 2)->setColor(kAccent);
+        this->addText(captions[i], x, y - 19.f, .55f, 2, "chatFont.fnt");
     }
-    this->addTrace();
-}
-
-// Zigzag del ultimo intento: gris = tu clic, celeste = lo que recibe el juego.
-void BufferPopup::addTrace() {
-    this->addText("Gris: tu clic   Celeste: con buffer", 200.f, 134.f, .55f, 2, "chatFont.fnt");
-
-    auto const& trace = InputBuffer::get().stats().trace;
-    if (trace.size() < 2) {
-        this->addText("Haz spam con el Wave", 200.f, 75.f, .65f, 2, "chatFont.fnt");
-        return;
-    }
-
-    auto const first = trace.front().arrival;
-    auto const span = std::max<int64_t>(1, trace.back().applied - first);
-    auto draw = CCDrawNode::create();
-    m_mainLayer->addChild(draw);
-    m_pages[2].push_back(draw);
-
-    auto plot = [&](bool applied, ccColor4F color) {
-        CCPoint previous{ 40.f, 75.f };
-        int64_t previousTick = first;
-        bool holding = !trace.front().down;
-        for (auto const& sample : trace) {
-            auto const tick = applied ? sample.applied : sample.arrival;
-            float const x = 40.f + 320.f * (tick - first) / span;
-            float const rise = (holding ? 1.f : -1.f) * (tick - previousTick) * 320.f / span;
-            CCPoint const next{ x, std::clamp(previous.y + rise, 28.f, 120.f) };
-            draw->drawSegment(previous, next, .9f, color);
-            previous = next;
-            previousTick = tick;
-            holding = sample.down;
-        }
-    };
-    plot(false, { .6f, .6f, .6f, .8f });
-    plot(true, { .31f, .9f, 1.f, 1.f });
+    this->addText("Datos del intento actual o del anterior.",
+        200.f, 38.f, .55f, 2, "chatFont.fnt");
 }
 
 void BufferPopup::buildOptions() {
-    m_mini = this->addToggle("Solo Wave mini", 186.f, menu_selector(BufferPopup::onMini), 3);
-    m_hud = this->addToggle("Indicador en pantalla", 146.f, menu_selector(BufferPopup::onHud), 3);
-    m_diagnostic = this->addToggle("Diagnostico", 106.f,
-        menu_selector(BufferPopup::onDiagnostic), 3);
+    m_mini = this->addSwitch("Solo Wave mini", "El buffer ignora el Wave normal",
+        200.f, 188.f, 350.f, menu_selector(BufferPopup::onMini), 3);
+    m_hud = this->addSwitch("Indicador en pantalla", "Sube, recto o baja, y tus CPS",
+        200.f, 142.f, 350.f, menu_selector(BufferPopup::onHud), 3);
+    m_diagnostic = this->addSwitch("Diagnostico", "Anota las entradas en el registro",
+        200.f, 96.f, 350.f, menu_selector(BufferPopup::onDiagnostic), 3);
     this->addButton("Restablecer", 200.f, 52.f, menu_selector(BufferPopup::onReset), 0, 3);
 }
 
 void BufferPopup::buildAssist() {
-    m_assist = this->addToggle("Auto recto", 190.f,
-        menu_selector(BufferPopup::onAssist), 1);
-
+    this->addText("Activa Auto recto en la pestana Buffer.",
+        200.f, 193.f, .55f, 1, "chatFont.fnt");
     auto slider = [&](float y, cocos2d::SEL_MenuHandler handler) {
         auto node = Slider::create(this, handler, .9f);
         node->setPosition({ 200.f, y });
@@ -212,10 +191,10 @@ void BufferPopup::buildAssist() {
         m_pages[1].push_back(node);
         return node;
     };
-    m_forceValue = this->addText("", 200.f, 154.f, .35f, 1);
-    m_forceSlider = slider(134.f, menu_selector(BufferPopup::onForce));
-    m_marginValue = this->addText("", 200.f, 104.f, .35f, 1);
-    m_marginSlider = slider(84.f, menu_selector(BufferPopup::onMargin));
+    m_forceValue = this->addText("", 200.f, 162.f, .35f, 1);
+    m_forceSlider = slider(141.f, menu_selector(BufferPopup::onForce));
+    m_marginValue = this->addText("", 200.f, 111.f, .35f, 1);
+    m_marginSlider = slider(90.f, menu_selector(BufferPopup::onMargin));
     this->addText("Iguala tus toques cuando intentas ir recto.",
         200.f, 52.f, .55f, 1, "chatFont.fnt");
     this->addText("Con Auto recto no se guarda el progreso.",
@@ -288,8 +267,8 @@ void BufferPopup::onReleaseSlider(CCObject*) {
 
 void BufferPopup::updateValues() {
     auto const& s = settings::current;
-    m_value->setString(fmt::format("Minimo pulsado: {} ticks", s.bufferTicks).c_str());
-    m_releaseValue->setString(fmt::format("Minimo suelto: {} ticks", s.releaseTicks).c_str());
+    m_value->setString(fmt::format("Minimo pulsado: {} ticks ({:.0f} ms)", s.bufferTicks, s.bufferTicks * 1000.0 / 240).c_str());
+    m_releaseValue->setString(fmt::format("Minimo suelto: {} ticks ({:.0f} ms)", s.releaseTicks, s.releaseTicks * 1000.0 / 240).c_str());
     m_forceValue->setString(fmt::format("Fuerza: hasta {} ticks", s.assistTicks).c_str());
     m_marginValue->setString(fmt::format("Margen: {}%", s.assistMargin).c_str());
 }

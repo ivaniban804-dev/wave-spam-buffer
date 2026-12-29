@@ -5,7 +5,7 @@
 #include <array>
 #include <vector>
 
-// Panel del mod con tres pestanas: Buffer, Datos y Opciones.
+// Panel del mod con cuatro pestanas: Buffer, Auto, Datos y Opciones.
 class BufferPopup : public geode::Popup {
 public:
     static BufferPopup* create();
@@ -45,8 +45,9 @@ private:
     CCMenuItemSpriteExtra* addButton(
         char const* text, float x, float y, cocos2d::SEL_MenuHandler handler,
         int tag, int page);
-    CCMenuItemToggler* addToggle(
-        char const* text, float y, cocos2d::SEL_MenuHandler handler, int page);
+    CCMenuItemToggler* addSwitch(
+        char const* text, char const* detail, float x, float y, float width,
+        cocos2d::SEL_MenuHandler handler, int page);
     void buildBuffer();
     void buildData();
     void buildOptions();
@@ -54,7 +55,6 @@ private:
     void onAssist(cocos2d::CCObject*);
     void onForce(cocos2d::CCObject*);
     void onMargin(cocos2d::CCObject*);
-    void addTrace();
     void showPage(int page);
     void onTab(cocos2d::CCObject* sender);
     void setTicks(int64_t ticks);
