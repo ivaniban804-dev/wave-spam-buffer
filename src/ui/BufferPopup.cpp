@@ -51,106 +51,119 @@ void BufferPopup::onClose(CCObject* sender) {
     Popup::onClose(sender);
 }
 
-void BufferPopup::addCard(float x, float y, float width, float height) {
+void BufferPopup::addCard(float x, float y, float width, float height, int page) {
     auto card = NineSlice::create("square02b_001.png");
     card->setContentSize({ width, height });
     card->setColor({ 0, 0, 0 });
-    card->setOpacity(95);
+    card->setOpacity(90);
     card->setPosition({ x, y });
     m_mainLayer->addChild(card);
+    if (page >= 0) m_pages[page].push_back(card);
 }
 
 CCLabelBMFont* BufferPopup::addText(
-    std::string const& text, float x, float y, float scale, char const* font
+    std::string const& text, float x, float y, float scale, int page, char const* font
 ) {
     auto label = CCLabelBMFont::create(text.c_str(), font);
     label->setScale(scale);
     label->setPosition({ x, y });
     m_mainLayer->addChild(label);
+    m_pages[page].push_back(label);
     return label;
 }
 
+CCMenuItemSpriteExtra* BufferPopup::addButton(
+    char const* text, float x, float y, cocos2d::SEL_MenuHandler handler, int tag, int page
+) {
+    auto button = CCMenuItemSpriteExtra::create(ButtonSprite::create(text, .6f), this, handler);
+    button->setTag(tag);
+    button->setPosition({ x, y });
+    m_buttonMenu->addChild(button);
+    if (page >= 0) m_pages[page].push_back(button);
+    return button;
+}
+
+CCMenuItemToggler* BufferPopup::addToggle(
+    char const* text, float y, cocos2d::SEL_MenuHandler handler, int page
+) {
+    auto label = this->addText(text, 45.f, y, .45f, page);
+    label->setAnchorPoint({ 0.f, .5f });
+    auto toggler = CCMenuItemToggler::createWithStandardSprites(this, handler, .7f);
+    toggler->setPosition({ 345.f, y });
+    m_buttonMenu->addChild(toggler);
+    m_pages[page].push_back(toggler);
+    return toggler;
+}
+
 bool BufferPopup::init() {
-    if (!Popup::init(440.f, 290.f, "GJ_square02.png")) return false;
+    if (!Popup::init(400.f, 285.f, "GJ_square02.png")) return false;
     this->setTitle("Wave Spam Buffer");
 
-    this->addCard(118.f, 140.f, 206.f, 216.f);
-    this->addCard(330.f, 140.f, 196.f, 216.f);
-
-    // Columna izquierda: ajustes
-    this->addText("Activado", 85.f, 228.f, .45f);
-    m_enabled = CCMenuItemToggler::createWithStandardSprites(
-        this, menu_selector(BufferPopup::onEnabled), .7f);
-    m_enabled->setPosition({ 180.f, 228.f });
-    m_buttonMenu->addChild(m_enabled);
-
-    this->addText("Intensidad", 118.f, 200.f, .35f)->setColor(kAccent);
-    for (int i = 0; i < 4; ++i) {
-        auto button = CCMenuItemSpriteExtra::create(
-            ButtonSprite::create(kNames[i], .5f),
-            this, menu_selector(BufferPopup::onPreset));
-        button->setTag(kPresets[i]);
-        button->setPosition({ i % 2 ? 168.f : 68.f, i < 2 ? 172.f : 140.f });
-        m_buttonMenu->addChild(button);
-        m_presets[i] = button;
+    char const* tabs[] = { "Buffer", "Datos", "Opciones" };
+    for (int i = 0; i < 3; ++i) {
+        m_tabs[i] = this->addButton(tabs[i], 90.f + i * 110.f, 232.f,
+            menu_selector(BufferPopup::onTab), i, -1);
     }
+    this->addCard(200.f, 114.f, 370.f, 198.f);
 
-    m_value = this->addText("", 118.f, 112.f, .3f);
-    m_slider = Slider::create(this, menu_selector(BufferPopup::onSlider), .8f);
-    m_slider->setPosition({ 118.f, 94.f });
-    m_mainLayer->addChild(m_slider);
-
-    m_releaseValue = this->addText("", 118.f, 70.f, .3f);
-    m_releaseSlider = Slider::create(
-        this, menu_selector(BufferPopup::onReleaseSlider), .8f);
-    m_releaseSlider->setPosition({ 118.f, 52.f });
-    m_mainLayer->addChild(m_releaseSlider);
-
-    // Columna derecha: datos
-    this->addStats();
-    this->addTrace();
-
-    // Pie
-    auto footer = [&](char const* text, float x, cocos2d::SEL_MenuHandler handler) {
-        this->addText(text, x, 18.f, .3f);
-        auto toggler = CCMenuItemToggler::createWithStandardSprites(this, handler, .5f);
-        toggler->setPosition({ x + 40.f, 18.f });
-        m_buttonMenu->addChild(toggler);
-        return toggler;
-    };
-    m_diagnostic = footer("Diagnos.", 40.f, menu_selector(BufferPopup::onDiagnostic));
-    m_mini = footer("Solo mini", 126.f, menu_selector(BufferPopup::onMini));
-    m_hud = footer("Medidor", 212.f, menu_selector(BufferPopup::onHud));
-
-    auto reset = CCMenuItemSpriteExtra::create(
-        ButtonSprite::create("Restablecer", .5f),
-        this, menu_selector(BufferPopup::onReset));
-    reset->setPosition({ 360.f, 18.f });
-    m_buttonMenu->addChild(reset);
-
+    this->buildBuffer();
+    this->buildData();
+    this->buildOptions();
     this->refresh();
+    this->showPage(0);
     return true;
 }
 
-void BufferPopup::addStats() {
+void BufferPopup::buildBuffer() {
+    m_enabled = this->addToggle("Input buffer", 192.f,
+        menu_selector(BufferPopup::onEnabled), 0);
+
+    for (int i = 0; i < 4; ++i) {
+        m_presets[i] = this->addButton(kNames[i], 65.f + i * 90.f, 158.f,
+            menu_selector(BufferPopup::onPreset), kPresets[i], 0);
+    }
+
+    auto slider = [&](float y, cocos2d::SEL_MenuHandler handler) {
+        auto node = Slider::create(this, handler, .9f);
+        node->setPosition({ 200.f, y });
+        m_mainLayer->addChild(node);
+        m_pages[0].push_back(node);
+        return node;
+    };
+    m_value = this->addText("", 200.f, 126.f, .35f, 0);
+    m_slider = slider(106.f, menu_selector(BufferPopup::onSlider));
+    m_releaseValue = this->addText("", 200.f, 80.f, .35f, 0);
+    m_releaseSlider = slider(60.f, menu_selector(BufferPopup::onReleaseSlider));
+    this->addText("1 tick = 4.17 ms. Mas ticks = mas retraso.",
+        200.f, 30.f, .55f, 0, "chatFont.fnt");
+}
+
+void BufferPopup::buildData() {
     auto const& s = InputBuffer::get().stats();
     double const average = s.delayed
         ? static_cast<double>(s.delayTicks) / s.delayed : 0.0;
 
-    this->addText("Ultimo intento", 330.f, 232.f, .35f)->setColor(kAccent);
-    this->addText(fmt::format("Pulsaciones: {}", s.presses), 330.f, 208.f, .35f);
-    this->addText(fmt::format("Max CPS: {}", s.maxCps), 330.f, 190.f, .35f);
-    this->addText(fmt::format("Retrasadas: {}", s.delayed), 330.f, 172.f, .35f);
-    this->addText(fmt::format("Media: {:.1f} ticks", average), 330.f, 154.f, .35f);
+    std::array<std::string, 4> const values = {
+        fmt::format("{}", s.presses), fmt::format("{}", s.maxCps),
+        fmt::format("{}", s.delayed), fmt::format("{:.1f}", average),
+    };
+    char const* captions[] = { "Pulsaciones", "Max CPS", "Retrasadas", "Media ticks" };
+    for (int i = 0; i < 4; ++i) {
+        float const x = 65.f + i * 90.f;
+        this->addCard(x, 178.f, 82.f, 52.f, 1);
+        this->addText(values[i], x, 186.f, .55f, 1)->setColor(kAccent);
+        this->addText(captions[i], x, 164.f, .5f, 1, "chatFont.fnt");
+    }
+    this->addTrace();
 }
 
-// Dibuja el zigzag: gris = tu clic, celeste = lo que recibe el juego.
+// Zigzag del ultimo intento: gris = tu clic, celeste = lo que recibe el juego.
 void BufferPopup::addTrace() {
-    this->addText("Trazo: gris tu clic, celeste el mod", 330.f, 130.f, .45f, "chatFont.fnt");
+    this->addText("Gris: tu clic   Celeste: con buffer", 200.f, 134.f, .55f, 1, "chatFont.fnt");
 
     auto const& trace = InputBuffer::get().stats().trace;
     if (trace.size() < 2) {
-        this->addText("Haz spam con el Wave", 330.f, 82.f, .55f, "chatFont.fnt");
+        this->addText("Haz spam con el Wave", 200.f, 75.f, .65f, 1, "chatFont.fnt");
         return;
     }
 
@@ -158,17 +171,18 @@ void BufferPopup::addTrace() {
     auto const span = std::max<int64_t>(1, trace.back().applied - first);
     auto draw = CCDrawNode::create();
     m_mainLayer->addChild(draw);
+    m_pages[1].push_back(draw);
 
     auto plot = [&](bool applied, ccColor4F color) {
-        CCPoint previous{ 242.f, 80.f };
+        CCPoint previous{ 40.f, 75.f };
         int64_t previousTick = first;
         bool holding = !trace.front().down;
         for (auto const& sample : trace) {
             auto const tick = applied ? sample.applied : sample.arrival;
-            float const x = 242.f + 176.f * (tick - first) / span;
-            float const rise = (holding ? 1.f : -1.f) * (tick - previousTick) * 176.f / span;
-            CCPoint const next{ x, std::clamp(previous.y + rise, 48.f, 114.f) };
-            draw->drawSegment(previous, next, .8f, color);
+            float const x = 40.f + 320.f * (tick - first) / span;
+            float const rise = (holding ? 1.f : -1.f) * (tick - previousTick) * 320.f / span;
+            CCPoint const next{ x, std::clamp(previous.y + rise, 28.f, 120.f) };
+            draw->drawSegment(previous, next, .9f, color);
             previous = next;
             previousTick = tick;
             holding = sample.down;
@@ -176,6 +190,26 @@ void BufferPopup::addTrace() {
     };
     plot(false, { .6f, .6f, .6f, .8f });
     plot(true, { .31f, .9f, 1.f, 1.f });
+}
+
+void BufferPopup::buildOptions() {
+    m_mini = this->addToggle("Solo Wave mini", 186.f, menu_selector(BufferPopup::onMini), 2);
+    m_hud = this->addToggle("Indicador en pantalla", 146.f, menu_selector(BufferPopup::onHud), 2);
+    m_diagnostic = this->addToggle("Diagnostico", 106.f,
+        menu_selector(BufferPopup::onDiagnostic), 2);
+    this->addButton("Restablecer", 200.f, 52.f, menu_selector(BufferPopup::onReset), 0, 2);
+}
+
+void BufferPopup::showPage(int page) {
+    m_page = page;
+    for (int i = 0; i < 3; ++i) {
+        for (auto node : m_pages[i]) node->setVisible(i == page);
+        m_tabs[i]->setColor(i == page ? kAccent : ccColor3B{ 150, 150, 150 });
+    }
+}
+
+void BufferPopup::onTab(CCObject* sender) {
+    this->showPage(static_cast<CCNode*>(sender)->getTag());
 }
 
 void BufferPopup::setTicks(int64_t ticks) {

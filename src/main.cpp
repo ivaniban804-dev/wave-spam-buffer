@@ -25,9 +25,6 @@ $on_mod(Loaded) {
     listenForSettingChanges<bool>("mini-only", [](bool) {
         settings::reload();
     });
-    listenForSettingChanges<bool>("guide", [](bool) {
-        settings::reload();
-    });
     listenForSettingChanges<bool>("hud", [](bool) {
         settings::reload();
     });

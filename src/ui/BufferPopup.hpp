@@ -3,8 +3,9 @@
 #include <Geode/Geode.hpp>
 #include <Geode/ui/Popup.hpp>
 #include <array>
+#include <vector>
 
-// Panel del mod: ajustes a la izquierda, datos del intento a la derecha.
+// Panel del mod con tres pestanas: Buffer, Datos y Opciones.
 class BufferPopup : public geode::Popup {
 public:
     static BufferPopup* create();
@@ -27,12 +28,26 @@ private:
     cocos2d::CCLabelBMFont* m_value = nullptr;
     std::array<CCMenuItemSpriteExtra*, 4> m_presets{};
 
-    void addCard(float x, float y, float width, float height);
+    // Cada pestana es la lista de sus nodos; se muestran u ocultan juntos.
+    std::array<std::vector<cocos2d::CCNode*>, 3> m_pages;
+    std::array<CCMenuItemSpriteExtra*, 3> m_tabs{};
+    int m_page = 0;
+
+    void addCard(float x, float y, float width, float height, int page = -1);
     cocos2d::CCLabelBMFont* addText(
-        std::string const& text, float x, float y, float scale,
+        std::string const& text, float x, float y, float scale, int page,
         char const* font = "bigFont.fnt");
-    void addStats();
+    CCMenuItemSpriteExtra* addButton(
+        char const* text, float x, float y, cocos2d::SEL_MenuHandler handler,
+        int tag, int page);
+    CCMenuItemToggler* addToggle(
+        char const* text, float y, cocos2d::SEL_MenuHandler handler, int page);
+    void buildBuffer();
+    void buildData();
+    void buildOptions();
     void addTrace();
+    void showPage(int page);
+    void onTab(cocos2d::CCObject* sender);
     void setTicks(int64_t ticks);
     void refresh();
 

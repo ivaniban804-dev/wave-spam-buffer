@@ -12,7 +12,6 @@ namespace settings {
         int64_t releaseTicks = 2;  // minimo sin pulsar
         bool miniOnly = false;
         bool hud = true;
-        bool guide = true;
     };
 
     inline Values current;
@@ -25,6 +24,5 @@ namespace settings {
         current.releaseTicks = mod->getSettingValue<int64_t>("release-ticks");
         current.miniOnly = mod->getSettingValue<bool>("mini-only");
         current.hud = mod->getSettingValue<bool>("hud");
-        current.guide = mod->getSettingValue<bool>("guide");
     }
 }
