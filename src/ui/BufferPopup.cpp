@@ -13,7 +13,57 @@ namespace {
     constexpr int64_t kDefaultTicks = 2; // igual que "default" en mod.json
     constexpr std::array<int, 4> kPresets = { 1, 2, 4, 8 };
     constexpr std::array<char const*, 4> kNames = { "Suave", "Media", "Fuerte", "Max" };
-    constexpr ccColor3B kAccent = { 80, 230, 255 };
+    constexpr std::array<ccColor3B, 4> kColors = {{
+        { 80, 230, 255 }, { 90, 255, 140 }, { 255, 110, 220 }, { 255, 190, 60 } }};
+    constexpr std::array<char const*, 4> kThemes = { "Cian", "Verde", "Rosa", "Oro" };
+    constexpr std::array<char const*, 4> kBackgrounds = {
+        "GJ_square02.png", "GJ_square04.png", "GJ_square05.png", "GJ_square01.png" };
+    constexpr std::array<int, 3> kSizes = { 80, 100, 110 };
+
+    int theme() {
+        return std::clamp<int>(Mod::get()->getSettingValue<int64_t>("theme"), 0, 3);
+    }
+    ccColor3B accent() { return kColors[theme()]; }
+
+    // Ojo que sigue el cursor, parpadea y abre la pupila al acercarte.
+    class Eye : public CCNode {
+    public:
+        static Eye* create(ccColor3B color) {
+            auto eye = new Eye();
+            if (eye->init()) {
+                eye->autorelease();
+                eye->m_draw = CCDrawNode::create();
+                eye->addChild(eye->m_draw);
+                eye->m_color = ccc4FFromccc3B(color);
+                eye->scheduleUpdate();
+                return eye;
+            }
+            delete eye;
+            return nullptr;
+        }
+
+        void update(float dt) override {
+            m_time += dt;
+            auto look = this->convertToNodeSpace(geode::cocos::getMousePos());
+            float const distance = std::hypot(look.x, look.y);
+            if (distance > 7.f) look = { look.x * 7.f / distance, look.y * 7.f / distance };
+            float const pupil = distance < 60.f ? 8.f : 6.f;
+            m_draw->clear();
+            m_draw->drawDot({ 0.f, 0.f }, 17.f, m_color);
+            if (std::fmod(m_time, 3.5f) > 3.35f) {  // parpadeo
+                m_draw->drawSegment({ -12.f, 0.f }, { 12.f, 0.f }, 1.5f, { 0.f, 0.f, 0.f, 1.f });
+                return;
+            }
+            m_draw->drawDot({ 0.f, 0.f }, 14.f, { 1.f, 1.f, 1.f, 1.f });
+            m_draw->drawDot(look, pupil, { 0.f, 0.f, 0.f, 1.f });
+            m_draw->drawDot({ look.x + 2.f, look.y + 2.f }, 2.f, { 1.f, 1.f, 1.f, 1.f });
+        }
+
+    private:
+        CCDrawNode* m_draw = nullptr;
+        ccColor4F m_color{};
+        float m_time = 0.f;
+    };
 
     template <class T>
     void save(char const* key, T value) {
@@ -42,7 +92,11 @@ void BufferPopup::toggleOpen() {
     }
     if (auto popup = BufferPopup::create()) {
         s_open = popup;
+        popup->m_noElasticity = true;
         popup->show();
+        float const size = Mod::get()->getSettingValue<int64_t>("ui-scale") / 100.f;
+        popup->m_mainLayer->setScale(size * .5f);
+        popup->m_mainLayer->runAction(CCEaseBackOut::create(CCScaleTo::create(.35f, size)));
     }
 }
 
@@ -54,8 +108,9 @@ void BufferPopup::onClose(CCObject* sender) {
 void BufferPopup::addCard(float x, float y, float width, float height, int page) {
     auto card = NineSlice::create("square02b_001.png");
     card->setContentSize({ width, height });
-    card->setColor({ 0, 0, 0 });
-    card->setOpacity(90);
+    auto const tint = accent();
+    card->setColor({ GLubyte(tint.r / 6), GLubyte(tint.g / 6), GLubyte(tint.b / 6) });
+    card->setOpacity(150);
     card->setPosition({ x, y });
     m_mainLayer->addChild(card);
     if (page >= 0) m_pages[page].push_back(card);
@@ -104,13 +159,17 @@ CCMenuItemToggler* BufferPopup::addSwitch(
 }
 
 bool BufferPopup::init() {
-    if (!Popup::init(400.f, 285.f, "GJ_square02.png")) return false;
+    if (!Popup::init(400.f, 285.f, kBackgrounds[theme()])) return false;
     this->setTitle("Wave Spam Buffer");
     m_buttonMenu->setZOrder(10); // botones por encima de las tarjetas
 
-    char const* tabs[] = { "Buffer", "Auto", "Datos", "Opciones" };
-    for (int i = 0; i < 4; ++i) {
-        m_tabs[i] = this->addButton(tabs[i], 62.f + i * 92.f, 232.f,
+    auto eye = Eye::create(accent());
+    eye->setPosition({ 366.f, 263.f });
+    m_mainLayer->addChild(eye, 20);
+
+    char const* tabs[] = { "Buffer", "Auto", "Datos", "Opciones", "Estilo" };
+    for (int i = 0; i < 5; ++i) {
+        m_tabs[i] = this->addButton(tabs[i], 48.f + i * 76.f, 232.f,
             menu_selector(BufferPopup::onTab), i, -1);
     }
     this->addCard(200.f, 114.f, 370.f, 198.f);
@@ -119,6 +178,7 @@ bool BufferPopup::init() {
     this->buildAssist();
     this->buildData();
     this->buildOptions();
+    this->buildStyle();
     this->refresh();
     this->showPage(0);
     return true;
@@ -127,7 +187,7 @@ bool BufferPopup::init() {
 void BufferPopup::buildBuffer() {
     m_enabled = this->addSwitch("Input buffer", nullptr, 108.f, 188.f, 176.f,
         menu_selector(BufferPopup::onEnabled), 0);
-    m_assist = this->addSwitch("Auto recto", nullptr, 292.f, 188.f, 176.f,
+    m_assist = this->addSwitch("Straight fly", nullptr, 292.f, 188.f, 176.f,
         menu_selector(BufferPopup::onAssist), 0);
 
     for (int i = 0; i < 4; ++i) {
@@ -164,7 +224,7 @@ void BufferPopup::buildData() {
         float const x = i % 2 ? 290.f : 110.f;
         float const y = i < 2 ? 172.f : 96.f;
         this->addCard(x, y, 168.f, 66.f, 2);
-        this->addText(values[i], x, y + 9.f, .8f, 2)->setColor(kAccent);
+        this->addText(values[i], x, y + 9.f, .8f, 2)->setColor(accent());
         this->addText(captions[i], x, y - 19.f, .55f, 2, "chatFont.fnt");
     }
     this->addText("Datos del intento actual o del anterior.",
@@ -189,7 +249,7 @@ void BufferPopup::buildOptions() {
 void BufferPopup::buildAssist() {
     m_fix = this->addSwitch("Corregir clicks", nullptr, 112.f, 193.f, 172.f,
         menu_selector(BufferPopup::onFix), 1);
-    m_pilot = this->addSwitch("Piloto", nullptr, 288.f, 193.f, 172.f,
+    m_pilot = this->addSwitch("Perfect spam", nullptr, 288.f, 193.f, 172.f,
         menu_selector(BufferPopup::onPilot), 1);
     auto slider = [&](float y, cocos2d::SEL_MenuHandler handler) {
         auto node = Slider::create(this, handler, .9f);
@@ -208,11 +268,47 @@ void BufferPopup::buildAssist() {
         200.f, 34.f, .55f, 1, "chatFont.fnt");
 }
 
+void BufferPopup::buildStyle() {
+    this->addCard(200.f, 160.f, 350.f, 70.f, 4);
+    this->addText("Color del panel", 200.f, 181.f, .4f, 4);
+    for (int i = 0; i < 4; ++i) {
+        auto button = this->addButton(kThemes[i], 77.f + i * 82.f, 148.f,
+            menu_selector(BufferPopup::onTheme), i, 4);
+        button->setColor(kColors[i]);
+    }
+    this->addCard(200.f, 74.f, 350.f, 70.f, 4);
+    this->addText("Tamano del panel", 200.f, 95.f, .4f, 4);
+    char const* sizes[] = { "Chico", "Normal", "Grande" };
+    for (int i = 0; i < 3; ++i) {
+        this->addButton(sizes[i], 100.f + i * 100.f, 62.f,
+            menu_selector(BufferPopup::onSize), kSizes[i], 4);
+    }
+}
+
+void BufferPopup::onTheme(CCObject* sender) {
+    save<int64_t>("theme", static_cast<CCNode*>(sender)->getTag());
+    // Se vuelve a abrir para aplicar el fondo nuevo.
+    this->onClose(nullptr);
+    BufferPopup::toggleOpen();
+}
+
+void BufferPopup::onSize(CCObject* sender) {
+    int const size = static_cast<CCNode*>(sender)->getTag();
+    save<int64_t>("ui-scale", size);
+    m_mainLayer->setScale(size / 100.f);
+}
+
 void BufferPopup::showPage(int page) {
     m_page = page;
-    for (int i = 0; i < 4; ++i) {
+    for (int i = 0; i < 5; ++i) {
         for (auto node : m_pages[i]) node->setVisible(i == page);
-        m_tabs[i]->setColor(i == page ? kAccent : ccColor3B{ 150, 150, 150 });
+        bool const active = i == page;
+        m_tabs[i]->setColor(active ? accent() : ccColor3B{ 110, 110, 110 });
+        float const scale = active ? .95f : .78f;
+        m_tabs[i]->stopAllActions();
+        m_tabs[i]->setScale(.78f);
+        m_tabs[i]->runAction(CCEaseBackOut::create(CCScaleTo::create(.25f, scale)));
+        m_tabs[i]->m_baseScale = scale;
     }
 }
 
@@ -242,7 +338,7 @@ void BufferPopup::refresh() {
     this->updateValues();
     for (int i = 0; i < 4; ++i) {
         bool const selected = s.bufferTicks == kPresets[i] && s.releaseTicks == kPresets[i];
-        m_presets[i]->setColor(selected ? kAccent : ccColor3B{ 255, 255, 255 });
+        m_presets[i]->setColor(selected ? accent() : ccColor3B{ 255, 255, 255 });
         m_presets[i]->setScale(selected ? 1.1f : 1.f);
         m_presets[i]->m_baseScale = selected ? 1.1f : 1.f;
     }
@@ -309,21 +405,38 @@ void BufferPopup::onReset(CCObject*) {
 }
 
 void BufferPopup::onAssist(CCObject*) {
-    save<bool>("assist", !settings::current.assist);
+    this->confirmAssist("assist", settings::current.assist);
 }
 
 void BufferPopup::onPilot(CCObject*) {
-    save<bool>("pilot", !settings::current.pilot);
+    this->confirmAssist("pilot", settings::current.pilot);
 }
 
 void BufferPopup::onFix(CCObject*) {
-    save<bool>("fix-clicks", !settings::current.fixClicks);
+    this->confirmAssist("fix-clicks", settings::current.fixClicks);
 }
 
 void BufferPopup::onFixTicks(CCObject*) {
     save<int64_t>("fix-ticks",
         std::clamp<int64_t>(4 + std::lround(m_fixSlider->getValue() * 32), 4, 36));
     this->updateValues();
+}
+
+// Apagar es inmediato; encender pide confirmacion.
+void BufferPopup::confirmAssist(char const* key, bool active) {
+    if (active) {
+        save<bool>(key, false);
+        return;
+    }
+    geode::Ref<BufferPopup> self = this;
+    geode::createQuickPopup(
+        "Activar ayuda",
+        "Seguro que deseas activar? La habilidad no deberia depender de opciones.",
+        "No", "Activar",
+        [self, key](auto, bool accepted) {
+            if (accepted) save<bool>(key, true);
+            self->refresh();  // la casilla vuelve a mostrar el valor real
+        });
 }
 
 void BufferPopup::onForce(CCObject*) {

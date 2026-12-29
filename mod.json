@@ -6,7 +6,7 @@
     },
     "id": "controlpaper-inputbuffer.wave-spam-buffer",
     "name": "Wave Spam Buffer",
-    "version": "v0.11.3",
+    "version": "v0.14.0",
     "developer": "controlpaper-inputbuffer",
     "description": "Input buffer configurable para el control manual del Wave.",
     "settings": {
@@ -64,7 +64,7 @@
         },
         "pilot": {
             "type": "bool",
-            "name": "Piloto Wave (beta)",
+            "name": "Perfect spam (beta)",
             "description": "Te ayuda cuando vas a chocar. Con esto activo no se guarda el progreso.",
             "default": false
         },
@@ -81,9 +81,11 @@
             "min": 4,
             "max": 36
         },
+        "theme": { "type": "int", "name": "Color del panel", "default": 0, "min": 0, "max": 3 },
+        "ui-scale": { "type": "int", "name": "Tamano del panel (%)", "default": 100, "min": 80, "max": 110 },
         "assist": {
             "type": "bool",
-            "name": "Auto recto",
+            "name": "Straight fly",
             "description": "Corrige tus toques para volar recto. Con esto activo no se guarda el progreso.",
             "default": false
         },
