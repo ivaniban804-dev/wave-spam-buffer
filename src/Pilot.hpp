@@ -2,12 +2,14 @@
 
 #include <Geode/Geode.hpp>
 #include <algorithm>
+#include <optional>
 #include <vector>
 
 // Piloto Wave (experimental): busca el hueco libre delante y apunta hacia el.
 // Usa rectangulos, asi que en pendientes y sierras es aproximado.
 namespace pilot {
-    inline bool wantsHold(GJBaseGameLayer* layer, PlayerObject* player) {
+    // nullopt = no hay peligro: manda el jugador.
+    inline std::optional<bool> wantsHold(GJBaseGameLayer* layer, PlayerObject* player) {
         using namespace cocos2d;
         auto const pos = player->getPosition();
         bool const mini = player->m_vehicleSize < 1.f;
@@ -45,6 +47,12 @@ namespace pilot {
             low = newLow;
             high = newHigh;
         }
+
+        // Solo interviene si hay un obstaculo cerca (el suelo no mata).
+        float const safe = mini ? 18.f : 25.f;
+        bool const nearBelow = low > 90.f && pos.y - low < safe;
+        bool const nearAbove = high - pos.y < safe;
+        if (!nearBelow && !nearAbove) return std::nullopt;
 
         // Hueco estrecho: al centro. Hueco amplio: recto, lejos de los bordes.
         float const margin = std::min(40.f, (high - low) / 2.f);

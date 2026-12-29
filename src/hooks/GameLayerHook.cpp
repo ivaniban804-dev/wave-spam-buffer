@@ -42,7 +42,10 @@ class $modify(WSBGameLayer, GJBaseGameLayer) {
     void drive() {
         auto& buffer = InputBuffer::get();
         bool const active = this->pilotActive() && !m_player1->m_isDead;
-        bool const hold = active && pilot::wantsHold(this, m_player1);
+        bool hold = false;
+        if (active) {
+            hold = pilot::wantsHold(this, m_player1).value_or(buffer.userHolding);
+        }
         if (hold == buffer.pilotHolding) return;
         buffer.pilotHolding = hold;
         GJBaseGameLayer::handleButton(hold, static_cast<int>(PlayerButton::Jump), true);
@@ -52,8 +55,10 @@ class $modify(WSBGameLayer, GJBaseGameLayer) {
         if (!this->inPlayLayer() || button != static_cast<int>(PlayerButton::Jump)) {
             return GJBaseGameLayer::handleButton(down, button, isPlayer1);
         }
-        // Con el piloto activo en Wave, los clicks manuales se ignoran.
-        if (this->pilotActive()) return;
+        // Con el piloto activo, tu click se guarda y drive() lo aplica
+        // cuando no hay peligro.
+        if (isPlayer1) InputBuffer::get().userHolding = down;
+        if (isPlayer1 && this->pilotActive()) return;
         auto const ticks = this->ticksFor(isPlayer1, down);
         int const index = isPlayer1 ? 0 : 1;
         auto player = isPlayer1 ? m_player1 : m_player2;
